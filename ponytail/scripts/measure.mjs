@@ -179,7 +179,8 @@ export function transcript(file) {
   const last = results.at(-1);
   const models = Object.values(last?.modelUsage ?? {});
   const tokens = (k) => models.reduce((s, u) => s + (u[k] ?? 0), 0);
-  const toolCalls = events.filter((e) => e.type === 'assistant').flatMap((e) => e.message?.content ?? []).filter((c) => c.type === 'tool_use');
+  const blocks = events.filter((e) => e.type === 'assistant').flatMap((e) => e.message?.content ?? []);
+  const toolCalls = blocks.filter((c) => c.type === 'tool_use');
   return {
     results: results.length,
     turns: results.reduce((s, r) => s + (r.num_turns ?? 0), 0),
@@ -195,7 +196,9 @@ export function transcript(file) {
     tools: toolCalls.reduce((m, c) => (m[c.name] = (m[c.name] ?? 0) + 1, m), {}),
     plugins: (init?.plugins ?? []).map((p) => p.name),
     ponytailCommands: (init?.slash_commands ?? []).filter((c) => /ponytail/i.test(c)),
-    ponytailMentions: (raw.match(/ponytail/gi) ?? []).length,
+    // Only the agent's own prose: tool input and output carry the harness paths
+    // (D:\AI\ponytail-runs, ponytail-cfg), which would count in both arms.
+    ponytailInText: blocks.filter((c) => c.type === 'text').reduce((s, c) => s + (c.text.match(/ponytail/gi) ?? []).length, 0),
     hookEvents: events.filter((e) => e.type === 'system' && /hook/i.test(e.subtype ?? '')).map((e) => ({ subtype: e.subtype, name: e.hook_name ?? e.hook_event ?? null })).slice(0, 10),
   };
 }

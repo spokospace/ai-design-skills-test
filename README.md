@@ -140,6 +140,24 @@ Reported next to the gate, not part of it:
 - Ponytail's ledger writes to `$XDG_CONFIG_HOME`, so every run gets its own `XDG_CONFIG_HOME` next to it and `meta.json` records whether a ledger row was written;
 - the run is stopped after 30 minutes, and on this laptop it runs below normal priority on 6 of 24 cores, with CPU and free memory logged every 30 seconds (all of these are in `limits` in `target.json`). The harness is Windows only: robocopy, PowerShell, CIM and taskkill.
 
+### Pilot
+
+`node ponytail/scripts/pilot.mjs` ran four runs on 2026-12-02 (T1 with Opus 5.5 and T2 with Sonnet 5.5, both arms), not counted in the full phase. The table and the estimate are in [`ponytail/pilot/summary.json`](ponytail/pilot/summary.json).
+
+| Run | Gate | Lines +/− | Agent time | Turns | Tokens | Cost (API rate) |
+| --- | --- | --- | --- | --- | --- | --- |
+| T1, Opus, none | pass | +164 / −0 | 256 s | 14 | 723k | $0.52 |
+| T1, Opus, Ponytail | pass | +84 / −0 | 92 s | 8 | 367k | $0.35 |
+| T2, Sonnet, Ponytail | pass | +31 / −8 | 40 s | 13 | 302k | $0.15 |
+| T2, Sonnet, none | pass | +51 / −5 | 27 s | 9 | 233k | $0.10 |
+
+- Ponytail was active in both of its runs and in neither of the others: the plugin is in the session's `init` event, its `SessionStart` hook ran, and its ledger wrote a row at level `full`.
+- Every run passed the hidden checks, the existing suite, the build and Pint. In T2 the Sonnet run without Ponytail built its own dialog instead of reusing `x-modal`, and still passed all eight browser checks.
+- Four runs say nothing yet about which arm writes less; they show that the harness, the activation and the scoring work end to end.
+- The four runs took 22.5 minutes of wall time: about 2.5 minutes of agent time and 3 minutes of measuring per run, plus a minute to copy the template and reseed the database. The largest process tree was 4 GB (T1 without Ponytail, which ran the suite itself); a run shorter than the 30-second sampling interval records 0.
+- Estimate for the full phase (5 tasks × 2 arms × 3 repetitions × 2 models = 60 runs): about 1.8 hours of agent time and 4 hours of measuring, so 6 to 7 hours in all, and about $17 at API rates, of which Opus is $13. The profile is on a subscription, so that cost is usage against its limits, not a bill. The pilot covered only T1 and T2, so T3–T5 can move the agent time; the 30-minute cap bounds it at 30 hours.
+- Claude Code updated itself from 2.1.333 to 2.1.334 between the harness checks and the pilot. Every run records its version in `meta.json`; the full phase needs one pinned version for all 60 runs.
+
 ### Where it departs from the plan
 
 - The runner is a Node script, not a reuse of `scripts/lib/run-common.sh`: that one is built around `brief.md` and a skill folder copied into an empty directory, and keeping the design-test scripts untouched means nothing there can regress.

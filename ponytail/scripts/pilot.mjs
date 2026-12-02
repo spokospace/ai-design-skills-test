@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { RUNS, limits, root, runId, target } from './lib/config.mjs';
+import { transcript } from './measure.mjs';
 
 // Arms alternate inside each cell.
 const PLAN = [
@@ -26,8 +27,13 @@ if (!process.argv.includes('--measure-only')) {
 const rows = [];
 for (const [task, model, arm] of PLAN) {
   const id = runId(task, model, arm, REP);
-  if (!existsSync(path.join(RUNS, `${id}.metrics.json`))) node('measure.mjs', id);
-  const m = readJson(path.join(RUNS, `${id}.metrics.json`));
+  const metricsFile = path.join(RUNS, `${id}.metrics.json`);
+  if (!existsSync(metricsFile)) node('measure.mjs', id);
+  const m = readJson(metricsFile);
+  // Refresh the stored transcript summary, so a parser change reaches metrics.json without re-measuring.
+  m.transcript = transcript(path.join(RUNS, `${id}.jsonl`));
+  writeFileSync(metricsFile, JSON.stringify(m, null, 2) + '\n');
+  const t = m.transcript;
   const meta = readJson(path.join(RUNS, `${id}.meta.json`));
   rows.push({
     id, task, model, arm,
@@ -35,8 +41,8 @@ for (const [task, model, arm] of PLAN) {
     gate: m.gate, lint: m.lint, failed: m.failed,
     linesAdded: m.size.linesAdded, linesRemoved: m.size.linesRemoved, newFiles: m.size.newFiles, newPackages: m.newPackages,
     signals: m.signals, tempting: m.tempting.hit, a11y: m.a11y,
-    turns: m.transcript?.turns, costUsd: m.transcript?.costUsd, outputTokens: m.transcript?.outputTokens,
-    plugins: m.transcript?.plugins, ponytailCommands: m.transcript?.ponytailCommands, ponytailMentions: m.transcript?.ponytailMentions, hookEvents: m.transcript?.hookEvents,
+    turns: t?.turns, costUsd: t?.costUsd, outputTokens: t?.outputTokens, cacheReadTokens: t?.cacheReadTokens, toolCalls: t?.toolCalls,
+    plugins: t?.plugins, ponytailCommands: t?.ponytailCommands, ponytailInText: t?.ponytailInText, hookEvents: t?.hookEvents,
   });
 }
 
@@ -63,5 +69,5 @@ estimate.total = {
 
 mkdirSync(path.join(root, 'pilot'), { recursive: true });
 writeFileSync(path.join(root, 'pilot', 'summary.json'), JSON.stringify({ rows, estimate }, null, 2) + '\n');
-console.table(rows.map((r) => ({ id: r.id, gate: r.gate.pass ? 'pass' : 'FAIL', lint: r.lint === null ? '-' : r.lint ? 'ok' : 'style', s: r.seconds, '$': r.costUsd, turns: r.turns, '+': r.linesAdded, '-': r.linesRemoved, plugins: (r.plugins ?? []).join(' '), ponytail: r.ponytailMentions })));
+console.table(rows.map((r) => ({ id: r.id, gate: r.gate.pass ? 'pass' : 'FAIL', lint: r.lint === null ? '-' : r.lint ? 'ok' : 'style', s: r.seconds, '$': r.costUsd, turns: r.turns, '+': r.linesAdded, '-': r.linesRemoved, ponytail: r.plugins?.includes('ponytail') ? 'loaded' : '-', hook: r.hookEvents?.length ? 'yes' : '-', ledger: r.ledgerWritten ? 'yes' : '-', 'in text': r.ponytailInText })));
 console.log(JSON.stringify(estimate, null, 2));
