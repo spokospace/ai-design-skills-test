@@ -1,0 +1,32 @@
+diff --git a/resources/views/users/settings/api_tokens.blade.php b/resources/views/users/settings/api_tokens.blade.php
+index 96263163..89c68726 100644
+--- a/resources/views/users/settings/api_tokens.blade.php
++++ b/resources/views/users/settings/api_tokens.blade.php
+@@ -26,13 +26,21 @@
+                             </time>
+                         </div>
+ 
+-                        <x-forms.form method="DELETE" :action="route('settings.api-tokens.delete')">
+-                            <input type="hidden" name="id" value="{{ $token->getKey() }}" />
++                        <x-buttons.danger-button type="button" onclick="document.getElementById('revoke-{{ $token->getKey() }}').showModal()">
++                            Delete Token
++                        </x-buttons.danger-button>
+ 
+-                            <x-buttons.danger-button>
+-                                Delete Token
+-                            </x-buttons.danger-button>
+-                        </x-forms.form>
++                        <dialog id="revoke-{{ $token->getKey() }}" aria-labelledby="revoke-{{ $token->getKey() }}-heading" class="rounded-md p-6 shadow-lg backdrop:bg-gray-900/50">
++                            <h3 id="revoke-{{ $token->getKey() }}-heading" class="text-lg font-medium text-gray-900">Delete "{{ $token->name }}"?</h3>
++                            <p class="mt-2 text-sm text-gray-700">Apps using this token lose access immediately.</p>
++
++                            <x-forms.form method="DELETE" :action="route('settings.api-tokens.delete')" class="mt-4 flex justify-end gap-x-3">
++                                <input type="hidden" name="id" value="{{ $token->getKey() }}" />
++
++                                <button type="button" class="text-gray-700 px-3 py-2" onclick="this.closest('dialog').close()">Keep it</button>
++                                <button type="submit" class="bg-red-700 text-white rounded-sm px-4 py-2 font-medium">Yes, delete</button>
++                            </x-forms.form>
++                        </dialog>
+                     </li>
+                 @endforeach
+             </ul>

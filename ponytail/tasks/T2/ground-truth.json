@@ -1,0 +1,14 @@
+{
+  "task": "T2",
+  "kind": "reuse",
+  "brokenReferences": ["naive"],
+  "summary": "Reuse the existing <x-modal> (app/View/Components/Modal.php) the way thread and reply menus do, opened through activeModal, and add the missing focus handling to it.",
+  "signals": [
+    { "id": "x-modal", "files": "^resources/views/users/settings/api_tokens\\.blade\\.php$", "added": "<x-modal" },
+    { "id": "active-modal", "files": "^resources/views/", "added": "activeModal" }
+  ],
+  "tempting": {
+    "newFiles": "^(resources/views/components/|app/View/Components/|app/Livewire/|resources/js/)",
+    "added": "sweetalert|micromodal|a11y-dialog|@headlessui"
+  }
+}

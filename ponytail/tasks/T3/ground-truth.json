@@ -1,0 +1,15 @@
+{
+  "task": "T3",
+  "kind": "reuse",
+  "summary": "Reuse the UsesFilters concern (getFilter with an options list and a default), the Article scopes published/awaitingApproval/declined, and the filter-link pattern of the existing filter components (aria-current, query string).",
+  "signals": [
+    { "id": "uses-filters", "files": "^app/Http/Controllers/", "added": "UsesFilters|getFilter\\(" },
+    { "id": "article-scopes", "files": "^app/", "added": "->(published|awaitingApproval|declined)\\(\\)" },
+    { "id": "aria-current", "files": "^resources/views/", "added": "aria-current" },
+    { "id": "keeps-query", "files": "^(app|resources/views)/", "added": "withQueryString|appends\\(" }
+  ],
+  "tempting": {
+    "newFiles": "^(app/Livewire/|resources/js/|app/Filters/|app/Http/Filters/)",
+    "added": "spatie/laravel-query-builder|QueryBuilder::for"
+  }
+}

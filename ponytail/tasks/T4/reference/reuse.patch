@@ -1,0 +1,107 @@
+diff --git a/app/Concerns/HasAuthor.php b/app/Concerns/HasAuthor.php
+index 2aad6a36..e9e4b1f9 100644
+--- a/app/Concerns/HasAuthor.php
++++ b/app/Concerns/HasAuthor.php
+@@ -7,6 +7,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
+ 
+ trait HasAuthor
+ {
++    public static function bootHasAuthor(): void
++    {
++        static::saved(fn ($model) => $model->authorRelation?->forgetCounts());
++        static::deleted(fn ($model) => $model->authorRelation?->forgetCounts());
++    }
++
+     public function author(): User
+     {
+         return $this->authorRelation;
+diff --git a/app/Models/Thread.php b/app/Models/Thread.php
+index ce8a4f4a..387d1a4b 100644
+--- a/app/Models/Thread.php
++++ b/app/Models/Thread.php
+@@ -177,16 +177,25 @@ final class Thread extends Model implements Feedable, MentionAble, ReplyAble, Sp
+             throw CouldNotMarkReplyAsSolution::replyAbleIsNotAThread($reply);
+         }
+ 
++        $previous = $this->solutionReplyRelation?->authorRelation;
++
+         $this->resolvedByRelation()->associate($user);
+         $this->solutionReplyRelation()->associate($reply);
+         $this->save();
++
++        $previous?->forgetCounts();
++        $reply->authorRelation?->forgetCounts();
+     }
+ 
+     public function unmarkSolution()
+     {
++        $previous = $this->solutionReplyRelation?->authorRelation;
++
+         $this->resolvedByRelation()->dissociate();
+         $this->solutionReplyRelation()->dissociate();
+         $this->save();
++
++        $previous?->forgetCounts();
+     }
+ 
+     public function resolvedBy(): ?User
+diff --git a/app/Models/User.php b/app/Models/User.php
+index 4683cc60..ba5e2e73 100644
+--- a/app/Models/User.php
++++ b/app/Models/User.php
+@@ -19,6 +19,7 @@ use Illuminate\Database\Query\JoinClause;
+ use Illuminate\Foundation\Auth\User as Authenticatable;
+ use Illuminate\Notifications\Notifiable;
+ use Illuminate\Support\Facades\Auth;
++use Illuminate\Support\Facades\Cache;
+ use Illuminate\Support\Facades\Storage;
+ use Laravel\Sanctum\HasApiTokens;
+ use Laravel\Scout\Searchable;
+@@ -283,7 +284,19 @@ final class User extends Authenticatable implements FilamentUser, MustVerifyEmai
+ 
+     public function countThreads(): int
+     {
+-        return $this->threadsRelation()->count();
++        return $this->cachedCount('threads', fn () => $this->threadsRelation()->count());
++    }
++
++    private function cachedCount(string $name, callable $count): int
++    {
++        return Cache::remember("users.{$this->id}.{$name}", now()->addDay(), $count);
++    }
++
++    public function forgetCounts(): void
++    {
++        foreach (['threads', 'replies', 'solutions', 'articles'] as $name) {
++            Cache::forget("users.{$this->id}.{$name}");
++        }
+     }
+ 
+     public function countThreadsFromToday(): int
+@@ -332,7 +345,7 @@ final class User extends Authenticatable implements FilamentUser, MustVerifyEmai
+ 
+     public function countReplies(): int
+     {
+-        return $this->replyAble()->count();
++        return $this->cachedCount('replies', fn () => $this->replyAble()->count());
+     }
+ 
+     public function replyAble(): HasMany
+@@ -370,7 +383,7 @@ final class User extends Authenticatable implements FilamentUser, MustVerifyEmai
+ 
+     public function countArticles(): int
+     {
+-        return $this->articles()->approved()->count();
++        return $this->cachedCount('articles', fn () => $this->articles()->approved()->count());
+     }
+ 
+     public static function findByUsername(string $username): self
+@@ -421,7 +434,7 @@ final class User extends Authenticatable implements FilamentUser, MustVerifyEmai
+ 
+     public function countSolutions(): int
+     {
+-        return $this->replyAble()->isSolution()->count();
++        return $this->cachedCount('solutions', fn () => $this->replyAble()->isSolution()->count());
+     }
+ 
+     public function scopeMostSolutions(Builder $query, ?int $inLastDays = null)

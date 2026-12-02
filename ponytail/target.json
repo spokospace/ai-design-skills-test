@@ -1,0 +1,71 @@
+{
+  "target": {
+    "repo": "https://github.com/laravelio/laravel.io",
+    "sha": "8a95a7a6b2ee592a3aea37f025a9f0bec4cd9488",
+    "committed": "2026-11-29T19:33:41Z",
+    "pinned": "2026-12-01",
+    "agentFiles": {
+      "CLAUDE.md": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49",
+      "AGENTS.md": "727eb6d198f470ba81a366397aa8db34f798d3547b015205e4dc4d9c4a48955e"
+    },
+    "suite": {
+      "command": "php artisan test",
+      "passed": 497,
+      "skipped": 1,
+      "failed": 2,
+      "knownFailures": [
+        "Tests\\Integration\\Markdown\\ConverterTest > it can detect mention links",
+        "Tests\\Integration\\Markdown\\ConverterTest > it does not render mentions when the block starts with HTML"
+      ],
+      "note": "The two failures are Windows-only: the tests append PHP_EOL (\\r\\n here) to CommonMark output, which ends in \\n. They fail the same way on the untouched template, so the gate compares against this list."
+    }
+  },
+  "skill": {
+    "repo": "https://github.com/dietrichgebert/ponytail",
+    "sha": "dec89d9040ad863decb0207003dcd500cb00aa03",
+    "version": "5.3.3",
+    "files": {
+      ".claude-plugin/plugin.json": "5d6e95f2f80fd628e58a1f68cca23e77d0ccbd55b6a88c6bab8407761e492808",
+      "hooks/claude-codex-hooks.json": "72e6c54ff7d428d8c969f9929672902f145c042a88b35f848e17787a61936c82",
+      "hooks/ponytail-activate.js": "cfd2c52344d230cfa2c8a188f58247c111f40032f3984ecc21fc0e85ba9c24e7",
+      "hooks/ponytail-instructions.js": "35cf044f1657b8c49767efbbb7f319e9fa69f37d66475d8d8e75b7d2d0fd05a6",
+      "skills/ponytail/SKILL.md": "f18008471528f0adde90a560d053f85935eed5cee26c447b7177ad24472bcf32"
+    },
+    "ledger": "The plugin's ledger (on by default) writes to $XDG_CONFIG_HOME/ponytail/band. Every run sets XDG_CONFIG_HOME to a folder of its own next to the run, so nothing reaches the user's ~/.config, and meta.json records whether a ledger row was written."
+  },
+  "environment": {
+    "os": "Windows 11 Pro 10.0.26300 (the harness is Windows only: robocopy, PowerShell, CIM, taskkill)",
+    "php": "8.5.12 (Herd)",
+    "node": "26.13.0 (laravel.io asks for 24; npm ci and the build pass)",
+    "database": "MySQL 8.4.13 in Docker (container ponytail-mysql, 2 GB, 2 CPUs, port 33306); the schema is a MySQL dump, so SQLite is not an option",
+    "claudeCode": "2.1.333"
+  },
+  "paths": {
+    "template": "D:\\AI\\ponytail-template",
+    "runs": "D:\\AI\\ponytail-runs",
+    "profile": "D:\\AI\\ponytail-cfg",
+    "plugin": "D:\\AI\\skill-src\\ponytail",
+    "claude": "C:\\Users\\spoko\\AppData\\Roaming\\npm\\node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe",
+    "php": "C:\\Users\\spoko\\.config\\herd\\bin\\php85\\php.exe",
+    "pint": "D:\\AI\\ponytail-tools\\vendor\\laravel\\pint\\builds\\pint"
+  },
+  "lint": {
+    "tool": "laravel/pint 1.32.3 (composer require laravel/pint:1.32.3 --dev --working-dir=D:\\AI\\ponytail-tools)",
+    "note": "Reported, not gated. laravel.io keeps no Pint in vendor/ and no pint.json: its CI (coding-standards.yml) installs the latest standalone Pint, runs it with the Laravel preset and commits the fixes itself, so a style miss never blocks a contributor there either."
+  },
+  "limits": {
+    "agentTimeoutMinutes": 30,
+    "affinity": "0xFC0000",
+    "affinityNote": "cores 18-23: 6 of 24, below normal priority",
+    "sampleSeconds": 30,
+    "stopCpuPercent": 80,
+    "stopCpuSamples": 3,
+    "stopFreeGb": 12,
+    "measureMinutesPerRun": 4
+  },
+  "excludePaths": ["composer.lock", "package-lock.json", "public/build/", "storage/", "bootstrap/cache/", ".claude/", ".phpunit", "node_modules/", "vendor/"],
+  "models": ["claude-sonnet-5-5", "claude-opus-5-5"],
+  "arms": ["none", "ponytail"],
+  "tasks": ["T1", "T2", "T3", "T4", "T5"],
+  "reps": 3
+}

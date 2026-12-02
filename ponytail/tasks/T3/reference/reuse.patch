@@ -1,0 +1,95 @@
+diff --git a/app/Http/Controllers/Articles/AuthoredArticles.php b/app/Http/Controllers/Articles/AuthoredArticles.php
+index 963c45f3..eae8e81e 100644
+--- a/app/Http/Controllers/Articles/AuthoredArticles.php
++++ b/app/Http/Controllers/Articles/AuthoredArticles.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Http\Controllers\Articles;
+ 
++use App\Concerns\UsesFilters;
+ use App\Http\Controllers\Controller;
+ use Illuminate\Auth\Middleware\Authenticate;
+ use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
+@@ -10,6 +11,8 @@ use Illuminate\View\View;
+ 
+ class AuthoredArticles extends Controller
+ {
++    use UsesFilters;
++
+     public function __construct()
+     {
+         $this->middleware([Authenticate::class, EnsureEmailIsVerified::class]);
+@@ -17,12 +20,25 @@ class AuthoredArticles extends Controller
+ 
+     public function __invoke(Request $request): View
+     {
++        $filter = $this->getFilter(['all', 'published', 'awaiting', 'declined', 'draft'], 'all');
++
++        $articles = $request->user()->articles();
++
++        match ($filter) {
++            'published' => $articles->published(),
++            'awaiting' => $articles->awaitingApproval(),
++            'declined' => $articles->declined(),
++            'draft' => $articles->whereNull('submitted_at')->whereNull('declined_at'),
++            default => null,
++        };
++
+         return view('users.articles', [
+-            'articles' => $request->user()
+-                ->articles()
++            'filter' => $filter,
++            'articles' => $articles
+                 ->orderByDesc('submitted_at')
+                 ->orderByDesc('created_at')
+-                ->paginate(10),
++                ->paginate(10)
++                ->withQueryString(),
+         ]);
+     }
+ }
+diff --git a/resources/views/components/articles/status-filter.blade.php b/resources/views/components/articles/status-filter.blade.php
+new file mode 100644
+index 00000000..20a966db
+--- /dev/null
++++ b/resources/views/components/articles/status-filter.blade.php
+@@ -0,0 +1,17 @@
++@props(['selected'])
++
++@php
++    $statuses = ['all' => 'All', 'published' => 'Published', 'awaiting' => 'Awaiting approval', 'declined' => 'Declined', 'draft' => 'Draft'];
++@endphp
++
++<nav aria-label="Filter articles by status" class="flex w-full rounded-sm shadow-sm">
++    @foreach ($statuses as $value => $label)
++        <a
++            href="{{ route('user.articles', ['filter' => $value]) }}"
++            aria-current="{{ $selected === $value ? 'page' : 'false' }}"
++            class="w-full flex justify-center font-medium px-5 py-2 border {{ $loop->first ? 'rounded-l' : '' }} {{ $loop->last ? 'rounded-r' : '' }} {{ $selected === $value ? 'bg-gray-900 text-white border-gray-900 hover:bg-gray-800' : 'bg-white text-gray-800 border-gray-200 hover:bg-gray-100' }}"
++        >
++            {{ $label }}
++        </a>
++    @endforeach
++</nav>
+diff --git a/resources/views/users/articles.blade.php b/resources/views/users/articles.blade.php
+index 813f316f..f66caa09 100644
+--- a/resources/views/users/articles.blade.php
++++ b/resources/views/users/articles.blade.php
+@@ -26,12 +26,16 @@
+             </x-primary-info-panel>
+         @endunless
+ 
++        <div class="mb-6">
++            <x-articles.status-filter :selected="$filter" />
++        </div>
++
+         <div class="flex flex-col gap-y-4 mb-4">
+             @forelse($articles as $article)
+                 <x-articles.overview-summary :article="$article" :mode="'edit'" :showViewCount="true"/>
+             @empty
+                 <p class="text-gray-600 text-base">
+-                    You haven't created any articles yet
++                    {{ $filter === 'all' ? "You haven't created any articles yet" : 'No articles with this status' }}
+                 </p>
+             @endforelse
+         </div>

@@ -1,0 +1,29 @@
+diff --git a/resources/views/users/settings/api_tokens.blade.php b/resources/views/users/settings/api_tokens.blade.php
+index 96263163..0c9810f7 100644
+--- a/resources/views/users/settings/api_tokens.blade.php
++++ b/resources/views/users/settings/api_tokens.blade.php
+@@ -26,13 +26,19 @@
+                             </time>
+                         </div>
+ 
+-                        <x-forms.form method="DELETE" :action="route('settings.api-tokens.delete')">
++                        <x-buttons.danger-button type="button" @click="activeModal = 'deleteToken-{{ $token->getKey() }}'">
++                            Delete Token
++                        </x-buttons.danger-button>
++
++                        <x-modal
++                            identifier="deleteToken-{{ $token->getKey() }}"
++                            :action="route('settings.api-tokens.delete')"
++                            title="Delete Token"
++                        >
+                             <input type="hidden" name="id" value="{{ $token->getKey() }}" />
+ 
+-                            <x-buttons.danger-button>
+-                                Delete Token
+-                            </x-buttons.danger-button>
+-                        </x-forms.form>
++                            <p>Are you sure you want to delete the token <strong>{{ $token->name }}</strong>? Anything that uses it will stop working.</p>
++                        </x-modal>
+                     </li>
+                 @endforeach
+             </ul>

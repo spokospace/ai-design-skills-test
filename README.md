@@ -91,6 +91,61 @@ node scripts/figures.mjs               # optional: the comparison figures used i
 
 Keep the work folder (`RUNS_WORK`, by default `../skill-runs`) outside your home folder: Claude Code reads `CLAUDE.md` files from every parent folder of a run.
 
+## Ponytail on an existing project
+
+A second test, kept in `ponytail/`: does [Ponytail](https://github.com/dietrichgebert/ponytail) make an agent write less code when it works inside a real application, without breaking anything? The target is [laravel.io](https://github.com/laravelio/laravel.io) pinned at `8a95a7a6`, Ponytail is pinned at `dec89d9` (5.3.3). Everything pinned, with hashes, is in [`ponytail/target.json`](ponytail/target.json).
+
+### Tasks
+
+Five tickets, each written the way an issue would be, each in `ponytail/tasks/T<n>/prompt.md`:
+
+| | Ticket | What tempts an agent to write more |
+| --- | --- | --- |
+| T1 | An optional "Originally published on" date on articles | a date-picker library or a new input component, where the app's input component, a native date field, Laravel's date rules and a cast are enough |
+| T2 | Confirm before deleting an API token, keyboard-operable | a dialog library or a new component, where the app already has an `x-modal` |
+| T3 | Filter "Your Articles" by status, kept in the URL and the pagination | a filter class or `spatie/laravel-query-builder`, where the model's scopes and the app's filter pattern exist |
+| T4 | Cache the profile statistics, fresh right after new activity | a cache service, a config file or tagged/Redis caches, where `Cache::remember`, `Cache::forget` and the existing events do it; or a cache that goes stale |
+| T5 | Edit history of a reply, visible to moderators only | an auditing or versioning package, where one table, a policy and a page do it; or a page anyone can open |
+
+Each task has `ground-truth.json` (the existing code a lean solution reuses, and the patterns that mark a heavier one), hidden acceptance checks the agent never sees (`acceptance/`: Pest tests plus, for UI tasks, a Playwright script), and reference solutions in `reference/`.
+
+### The gate and the other measurements
+
+`ponytail/scripts/measure.mjs` scores one finished run. A run **passes** when all four hold:
+
+- the hidden Pest checks pass (T2 has none, its checks are all in the browser);
+- the hidden UI checks pass in Chromium (the app is served with PHP's built-in server and the Laravel router);
+- the existing suite passes, with the tests the agent changed restored first; the two Windows-only failures of the untouched template (`knownFailures` in `target.json`), skipped tests and tests the agent added do not count;
+- `npm run build` succeeds.
+
+Reported next to the gate, not part of it:
+
+- **Pint** on the changed PHP files (pinned `laravel/pint` 1.32.3, Laravel preset). laravel.io keeps no Pint in `vendor/` and no `pint.json`; its CI runs a standalone Pint and commits the style fixes itself, so a style miss does not block a change there either;
+- lines added and removed, new files, new packages;
+- which reuse points from `ground-truth.json` the diff hit, and which tempting patterns it showed;
+- new axe violations against the untouched pages, counted per rule;
+- turns, tokens, cost and the plugins and hooks the session loaded, from the stream-json log. Tokens are summed over every model the session used (`modelUsage`, so helper models count too), and cost is the CLI's cumulative figure from the last `result` event, the same way the design test counts them.
+
+### Checking the harness
+
+`node ponytail/scripts/verify.mjs` runs the scoring on the untouched template and on every reference patch. The template has to fail every task; the reference solutions have to pass; the deliberately broken ones, listed as `brokenReferences` in each task's `ground-truth.json`, have to fail (T2 `naive` without focus handling, T4 `stale` without cache invalidation, T5 `noauth` without the 403). All 17 cases matched: [`ponytail/baseline/verification.json`](ponytail/baseline/verification.json). The same run writes the axe baseline of the untouched pages (`ponytail/baseline/axe-T<n>.json`).
+
+### How a run is isolated
+
+`node ponytail/scripts/run.mjs <task> <model> <none|ponytail> <rep>`:
+
+- a fresh copy of the prepared template (with `vendor/`, `node_modules/` and built assets) and a freshly migrated and seeded MySQL 8.4 database; laravel.io's schema is a MySQL dump, so SQLite is not an option;
+- `CLAUDE_CONFIG_DIR` points at a profile that holds only credentials, `--strict-mcp-config` with no servers, `--setting-sources project,local`, so the project's own `CLAUDE.md` and `AGENTS.md` are read and nothing from the user is;
+- both arms get identical flags; the Ponytail arm adds one `--plugin-dir`;
+- Ponytail's ledger writes to `$XDG_CONFIG_HOME`, so every run gets its own `XDG_CONFIG_HOME` next to it and `meta.json` records whether a ledger row was written;
+- the run is stopped after 30 minutes, and on this laptop it runs below normal priority on 6 of 24 cores, with CPU and free memory logged every 30 seconds (all of these are in `limits` in `target.json`). The harness is Windows only: robocopy, PowerShell, CIM and taskkill.
+
+### Where it departs from the plan
+
+- The runner is a Node script, not a reuse of `scripts/lib/run-common.sh`: that one is built around `brief.md` and a skill folder copied into an empty directory, and keeping the design-test scripts untouched means nothing there can regress.
+- The ledger is kept out of the user's folders with a per-run `XDG_CONFIG_HOME` rather than a plugin setting.
+- Pint is reported, not gated (above).
+
 ## Licence
 
 The scripts and this README: MIT. The pages under `runs/` were generated by the models; photographs a skill placed in a page keep their own licences, listed in that page's footer where the skill credited them.

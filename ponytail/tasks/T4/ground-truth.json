@@ -1,0 +1,15 @@
+{
+  "task": "T4",
+  "kind": "reuse",
+  "brokenReferences": ["stale"],
+  "summary": "Cache::remember per user and counter, the way HomeController and ThreadsController already cache, forgotten from the events the repo already dispatches (ThreadWasCreated, ReplyWasCreated, ArticleWasApproved) or from model events, plus the solution mark/unmark path.",
+  "signals": [
+    { "id": "cache-remember", "files": "^app/", "added": "Cache::(remember|rememberForever)|cache\\(\\)->(remember|rememberForever)" },
+    { "id": "cache-forget", "files": "^app/", "added": "Cache::forget|cache\\(\\)->forget|Cache::(delete|forgetMany)|forgetCounts|->forget\\(" },
+    { "id": "existing-events", "files": "^app/", "added": "ThreadWasCreated|ReplyWasCreated|ArticleWasApproved|static::(created|saved|deleted|updated)|::observe\\(|::(created|saved|updated|deleted)\\(" }
+  ],
+  "tempting": {
+    "newFiles": "^(app/Services/|app/Cache/|app/Support/.*Cache|config/)",
+    "added": "predis|phpredis|Cache::tags|cache\\(\\)->tags"
+  }
+}

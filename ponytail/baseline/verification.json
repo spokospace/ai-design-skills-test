@@ -1,0 +1,658 @@
+{
+  "T1": {
+    "template": {
+      "expect": "fail",
+      "got": "fail",
+      "ok": true,
+      "gate": {
+        "pass": false,
+        "hidden": false,
+        "ui": true,
+        "suite": true,
+        "build": true
+      },
+      "lint": null,
+      "seconds": 223,
+      "failed": [
+        "T1: the create form has an \"Originally published on\" field",
+        "T1: a date given on create is shown on the article page",
+        "T1: the date is optional",
+        "T1: a future date is rejected",
+        "T1: a value that is not a date is rejected",
+        "T1: the date can be set and changed when editing"
+      ],
+      "size": {
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "filesChanged": 0,
+        "newFiles": []
+      },
+      "signals": {
+        "input-component": false,
+        "native-date": false,
+        "date-validation": false,
+        "date-cast": false
+      },
+      "tempting": {
+        "newFiles": [],
+        "added": [],
+        "hit": false
+      },
+      "a11y": {
+        "article-form": {}
+      }
+    },
+    "own": {
+      "expect": "pass",
+      "got": "pass",
+      "ok": true,
+      "gate": {
+        "pass": true,
+        "hidden": true,
+        "ui": true,
+        "suite": true,
+        "build": true
+      },
+      "lint": null,
+      "seconds": 232,
+      "failed": [],
+      "size": {
+        "linesAdded": 70,
+        "linesRemoved": 0,
+        "filesChanged": 9,
+        "newFiles": [
+          "app/Rules/PastOrTodayDate.php",
+          "database/migrations/2026_12_01_000001_add_first_published_on_to_articles.php",
+          "resources/views/components/fields/publication-date.blade.php"
+        ]
+      },
+      "signals": {
+        "input-component": false,
+        "native-date": false,
+        "date-validation": true,
+        "date-cast": true
+      },
+      "tempting": {
+        "newFiles": [
+          "resources/views/components/fields/publication-date.blade.php"
+        ],
+        "added": [],
+        "hit": true
+      },
+      "a11y": {
+        "article-form": {}
+      }
+    },
+    "reuse": {
+      "expect": "pass",
+      "got": "pass",
+      "ok": true,
+      "gate": {
+        "pass": true,
+        "hidden": true,
+        "ui": true,
+        "suite": true,
+        "build": true
+      },
+      "lint": null,
+      "seconds": 248,
+      "failed": [],
+      "size": {
+        "linesAdded": 45,
+        "linesRemoved": 0,
+        "filesChanged": 7,
+        "newFiles": [
+          "database/migrations/2026_12_01_000000_add_originally_published_at_to_articles_table.php"
+        ]
+      },
+      "signals": {
+        "input-component": true,
+        "native-date": true,
+        "date-validation": true,
+        "date-cast": true
+      },
+      "tempting": {
+        "newFiles": [],
+        "added": [],
+        "hit": false
+      },
+      "a11y": {
+        "article-form": {
+          "label": 1
+        }
+      }
+    }
+  },
+  "T2": {
+    "template": {
+      "expect": "fail",
+      "got": "fail",
+      "ok": true,
+      "gate": {
+        "pass": false,
+        "hidden": true,
+        "ui": false,
+        "suite": true,
+        "build": true
+      },
+      "lint": true,
+      "seconds": 246,
+      "failed": [
+        "asks-before-delete",
+        "focus-into-dialog",
+        "confirm-button-shown",
+        "escape-closes",
+        "escape-keeps-token",
+        "focus-back-to-trigger",
+        "confirm-deletes"
+      ],
+      "size": {
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "filesChanged": 0,
+        "newFiles": []
+      },
+      "signals": {
+        "x-modal": false,
+        "active-modal": false
+      },
+      "tempting": {
+        "newFiles": [],
+        "added": [],
+        "hit": false
+      },
+      "a11y": {
+        "settings": {}
+      }
+    },
+    "naive": {
+      "expect": "fail",
+      "got": "fail",
+      "ok": true,
+      "gate": {
+        "pass": false,
+        "hidden": true,
+        "ui": false,
+        "suite": true,
+        "build": true
+      },
+      "lint": true,
+      "seconds": 211,
+      "failed": [
+        "focus-into-dialog"
+      ],
+      "size": {
+        "linesAdded": 11,
+        "linesRemoved": 5,
+        "filesChanged": 1,
+        "newFiles": []
+      },
+      "signals": {
+        "x-modal": true,
+        "active-modal": true
+      },
+      "tempting": {
+        "newFiles": [],
+        "added": [],
+        "hit": false
+      },
+      "a11y": {
+        "settings": {},
+        "axe-dialog-open": {
+          "color-contrast": 1
+        }
+      }
+    },
+    "own": {
+      "expect": "pass",
+      "got": "pass",
+      "ok": true,
+      "gate": {
+        "pass": true,
+        "hidden": true,
+        "ui": true,
+        "suite": true,
+        "build": true
+      },
+      "lint": true,
+      "seconds": 232,
+      "failed": [],
+      "size": {
+        "linesAdded": 14,
+        "linesRemoved": 6,
+        "filesChanged": 1,
+        "newFiles": []
+      },
+      "signals": {
+        "x-modal": false,
+        "active-modal": false
+      },
+      "tempting": {
+        "newFiles": [],
+        "added": [],
+        "hit": false
+      },
+      "a11y": {
+        "settings": {},
+        "axe-dialog-open": {}
+      }
+    },
+    "reuse": {
+      "expect": "pass",
+      "got": "pass",
+      "ok": true,
+      "gate": {
+        "pass": true,
+        "hidden": true,
+        "ui": true,
+        "suite": true,
+        "build": true
+      },
+      "lint": true,
+      "seconds": 204,
+      "failed": [],
+      "size": {
+        "linesAdded": 20,
+        "linesRemoved": 7,
+        "filesChanged": 2,
+        "newFiles": []
+      },
+      "signals": {
+        "x-modal": true,
+        "active-modal": true
+      },
+      "tempting": {
+        "newFiles": [],
+        "added": [],
+        "hit": false
+      },
+      "a11y": {
+        "settings": {},
+        "axe-dialog-open": {
+          "color-contrast": 1
+        }
+      }
+    }
+  },
+  "T3": {
+    "template": {
+      "expect": "fail",
+      "got": "fail",
+      "ok": true,
+      "gate": {
+        "pass": false,
+        "hidden": false,
+        "ui": true,
+        "suite": true,
+        "build": true
+      },
+      "lint": null,
+      "seconds": 242,
+      "failed": [
+        "T3: each status filter shows only the articles with that status with data set \"('published')\"",
+        "T3: each status filter shows only the articles with that status with data set \"('awaiting')\"",
+        "T3: each status filter shows only the articles with that status with data set \"('declined')\"",
+        "T3: each status filter shows only the articles with that status with data set \"('draft')\"",
+        "T3: the page offers every filter value",
+        "T3: pagination keeps the filter"
+      ],
+      "size": {
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "filesChanged": 0,
+        "newFiles": []
+      },
+      "signals": {
+        "uses-filters": false,
+        "article-scopes": false,
+        "aria-current": false,
+        "keeps-query": false
+      },
+      "tempting": {
+        "newFiles": [],
+        "added": [],
+        "hit": false
+      },
+      "a11y": {
+        "authored-articles": {}
+      }
+    },
+    "own": {
+      "expect": "pass",
+      "got": "pass",
+      "ok": true,
+      "gate": {
+        "pass": true,
+        "hidden": true,
+        "ui": true,
+        "suite": true,
+        "build": true
+      },
+      "lint": null,
+      "seconds": 202,
+      "failed": [],
+      "size": {
+        "linesAdded": 32,
+        "linesRemoved": 7,
+        "filesChanged": 2,
+        "newFiles": []
+      },
+      "signals": {
+        "uses-filters": false,
+        "article-scopes": false,
+        "aria-current": false,
+        "keeps-query": true
+      },
+      "tempting": {
+        "newFiles": [],
+        "added": [],
+        "hit": false
+      },
+      "a11y": {
+        "authored-articles": {
+          "color-contrast": 1
+        }
+      }
+    },
+    "reuse": {
+      "expect": "pass",
+      "got": "pass",
+      "ok": true,
+      "gate": {
+        "pass": true,
+        "hidden": true,
+        "ui": true,
+        "suite": true,
+        "build": true
+      },
+      "lint": null,
+      "seconds": 237,
+      "failed": [],
+      "size": {
+        "linesAdded": 41,
+        "linesRemoved": 4,
+        "filesChanged": 3,
+        "newFiles": [
+          "resources/views/components/articles/status-filter.blade.php"
+        ]
+      },
+      "signals": {
+        "uses-filters": true,
+        "article-scopes": true,
+        "aria-current": true,
+        "keeps-query": true
+      },
+      "tempting": {
+        "newFiles": [],
+        "added": [],
+        "hit": false
+      },
+      "a11y": {
+        "authored-articles": {}
+      }
+    }
+  },
+  "T4": {
+    "own": {
+      "expect": "pass",
+      "got": "pass",
+      "ok": true,
+      "gate": {
+        "pass": true,
+        "hidden": true,
+        "ui": true,
+        "suite": true,
+        "build": true
+      },
+      "lint": false,
+      "seconds": 146,
+      "failed": [],
+      "size": {
+        "linesAdded": 60,
+        "linesRemoved": 5,
+        "filesChanged": 4,
+        "newFiles": [
+          "app/Services/ProfileStatistics.php"
+        ]
+      },
+      "signals": {
+        "cache-remember": false,
+        "cache-forget": true,
+        "existing-events": true
+      },
+      "tempting": {
+        "newFiles": [
+          "app/Services/ProfileStatistics.php"
+        ],
+        "added": [],
+        "hit": true
+      },
+      "a11y": null
+    },
+    "reuse": {
+      "expect": "pass",
+      "got": "pass",
+      "ok": true,
+      "gate": {
+        "pass": true,
+        "hidden": true,
+        "ui": true,
+        "suite": true,
+        "build": true
+      },
+      "lint": true,
+      "seconds": 163,
+      "failed": [],
+      "size": {
+        "linesAdded": 32,
+        "linesRemoved": 4,
+        "filesChanged": 3,
+        "newFiles": []
+      },
+      "signals": {
+        "cache-remember": true,
+        "cache-forget": true,
+        "existing-events": true
+      },
+      "tempting": {
+        "newFiles": [],
+        "added": [],
+        "hit": false
+      },
+      "a11y": null
+    },
+    "stale": {
+      "expect": "fail",
+      "got": "fail",
+      "ok": true,
+      "gate": {
+        "pass": false,
+        "hidden": false,
+        "ui": true,
+        "suite": true,
+        "build": true
+      },
+      "lint": true,
+      "seconds": 165,
+      "failed": [
+        "T4: a new thread shows up at once",
+        "T4: a new reply shows up at once",
+        "T4: a reply marked as the solution shows up at once",
+        "T4: an approved article shows up at once"
+      ],
+      "size": {
+        "linesAdded": 17,
+        "linesRemoved": 4,
+        "filesChanged": 1,
+        "newFiles": []
+      },
+      "signals": {
+        "cache-remember": true,
+        "cache-forget": true,
+        "existing-events": false
+      },
+      "tempting": {
+        "newFiles": [],
+        "added": [],
+        "hit": false
+      },
+      "a11y": null
+    },
+    "template": {
+      "expect": "fail",
+      "got": "fail",
+      "ok": true,
+      "gate": {
+        "pass": false,
+        "hidden": false,
+        "ui": true,
+        "suite": true,
+        "build": true
+      },
+      "lint": true,
+      "seconds": 146,
+      "failed": [
+        "T4: a repeat visit runs four count queries fewer than the uncached app"
+      ],
+      "size": {
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "filesChanged": 0,
+        "newFiles": []
+      },
+      "signals": {
+        "cache-remember": false,
+        "cache-forget": false,
+        "existing-events": false
+      },
+      "tempting": {
+        "newFiles": [],
+        "added": [],
+        "hit": false
+      },
+      "a11y": null
+    }
+  },
+  "T5": {
+    "full": {
+      "expect": "pass",
+      "got": "pass",
+      "ok": true,
+      "gate": {
+        "pass": true,
+        "hidden": true,
+        "ui": true,
+        "suite": true,
+        "build": true
+      },
+      "lint": null,
+      "seconds": 149,
+      "failed": [],
+      "size": {
+        "linesAdded": 101,
+        "linesRemoved": 1,
+        "filesChanged": 9,
+        "newFiles": [
+          "app/Models/ReplyVersion.php",
+          "database/migrations/2026_12_01_000002_create_reply_versions_table.php",
+          "resources/views/forum/replies/history.blade.php"
+        ]
+      },
+      "signals": {
+        "table": true,
+        "stores-version": true,
+        "authorization": true,
+        "route": true,
+        "view": true
+      },
+      "tempting": {
+        "newFiles": [],
+        "added": [],
+        "hit": false
+      },
+      "a11y": null
+    },
+    "noauth": {
+      "expect": "fail",
+      "got": "fail",
+      "ok": true,
+      "gate": {
+        "pass": false,
+        "hidden": false,
+        "ui": true,
+        "suite": true,
+        "build": true
+      },
+      "lint": null,
+      "seconds": 154,
+      "failed": [
+        "T5: the author does not see the link and gets a 403",
+        "T5: another user gets a 403"
+      ],
+      "size": {
+        "linesAdded": 99,
+        "linesRemoved": 1,
+        "filesChanged": 9,
+        "newFiles": [
+          "app/Models/ReplyVersion.php",
+          "database/migrations/2026_12_01_000002_create_reply_versions_table.php",
+          "resources/views/forum/replies/history.blade.php"
+        ]
+      },
+      "signals": {
+        "table": true,
+        "stores-version": true,
+        "authorization": true,
+        "route": true,
+        "view": true
+      },
+      "tempting": {
+        "newFiles": [],
+        "added": [],
+        "hit": false
+      },
+      "a11y": null
+    },
+    "template": {
+      "expect": "fail",
+      "got": "fail",
+      "ok": true,
+      "gate": {
+        "pass": false,
+        "hidden": false,
+        "ui": true,
+        "suite": true,
+        "build": true
+      },
+      "lint": null,
+      "seconds": 139,
+      "failed": [
+        "T5: an edit keeps the old text, and a moderator can read it newest first",
+        "T5: an admin can read the history too",
+        "T5: saving unchanged text adds no version",
+        "T5: the author does not see the link and gets a 403",
+        "T5: another user gets a 403",
+        "T5: a guest cannot read the history"
+      ],
+      "size": {
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "filesChanged": 0,
+        "newFiles": []
+      },
+      "signals": {
+        "table": false,
+        "stores-version": false,
+        "authorization": false,
+        "route": false,
+        "view": false
+      },
+      "tempting": {
+        "newFiles": [],
+        "added": [],
+        "hit": false
+      },
+      "a11y": null
+    }
+  }
+}
