@@ -1,9 +1,11 @@
 // Starts one run's copy of laravel.io on a free port for the UI checks and stops
 // it again, killing the whole process tree so no php.exe is left behind.
 import { spawn, execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
-import { PHP } from './config.mjs';
+import { PHP, TEMPLATE, target } from './config.mjs';
 
 function freePort() {
   return new Promise((resolve) => {
@@ -22,18 +24,51 @@ export function artisan(dir, args, opts = {}) {
   });
 }
 
-// Fresh schema and seed data in the app database the UI checks log in to.
+const db = target.database;
+const mysql = (tool, args, opts = {}) => execFileSync('docker', ['exec', '-i', '-e', `MYSQL_PWD=${db.password}`, db.container, tool, '-u', db.user, ...args], { maxBuffer: 1 << 28, windowsHide: true, ...opts });
+
+// Hash of everything that shapes the seeded database: migrations, schema dump,
+// seeders and factories.
+function databaseKey(dir) {
+  const hash = createHash('sha256');
+  const walk = (rel) => {
+    for (const e of readdirSync(path.join(dir, rel), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const p = path.posix.join(rel, e.name);
+      if (e.isDirectory()) walk(p);
+      else hash.update(p).update(readFileSync(path.join(dir, p)));
+    }
+  };
+  walk('database');
+  return hash.digest('hex').slice(0, 16);
+}
+
 // The seeder draws random Faker data and now and then hits a unique key, so a
-// failed seed is retried before the run is given up.
-export function resetDb(dir) {
+// failed seed is retried before giving up.
+function seed(dir) {
   for (let attempt = 1; ; attempt++) {
     try {
-      artisan(dir, ['migrate:fresh', '--seed', '--force'], { timeout: 300_000 });
-      return;
+      return artisan(dir, ['migrate:fresh', '--seed', '--force'], { timeout: 300_000 });
     } catch (e) {
       if (attempt >= 3) throw new Error(`migrate:fresh --seed failed 3 times in ${dir}: ${String(e.stderr || e.stdout || e.message).slice(-600)}`);
     }
   }
+}
+
+// Fresh schema and seed data in the app database the UI checks log in to.
+// While dir's database/ folder is the template's (every run before the agent
+// starts, and runs that add no migration), the seeded state is restored from a
+// dump: 4 s instead of 49 s, and the same seed data every time. Otherwise it is
+// migrated and seeded from scratch, and only the template's state is dumped.
+export function resetDb(dir) {
+  const key = databaseKey(dir);
+  const dump = path.join(target.paths.seedDumps, `${key}.sql`);
+  if (existsSync(dump)) return void mysql('mysql', [], { input: readFileSync(dump) });
+  seed(dir);
+  if (key !== databaseKey(TEMPLATE)) return;
+  mkdirSync(target.paths.seedDumps, { recursive: true });
+  // --add-drop-database: a restore also drops tables a previous run's migration added.
+  writeFileSync(`${dump}.tmp`, mysql('mysqldump', ['--single-transaction', '--routines', '--triggers', '--add-drop-database', '--databases', db.name]));
+  renameSync(`${dump}.tmp`, dump);
 }
 
 export async function startApp(dir) {

@@ -38,14 +38,24 @@
     "php": "8.5.12 (Herd)",
     "node": "26.13.0 (laravel.io asks for 24; npm ci and the build pass)",
     "database": "MySQL 8.4.13 in Docker (container ponytail-mysql, 2 GB, 2 CPUs, port 33306); the schema is a MySQL dump, so SQLite is not an option",
-    "claudeCode": "2.1.333"
+    "claudeCode": "2.1.334",
+    "claudeSha256": "2d475c75332dfeb351a5b3596afdef2d9c9a221364b8c975c52bf350a3f62886",
+    "claudeNote": "paths.claude is a copy of the native build, so the npm install updating itself cannot change it between runs (it went 2.1.333 -> 2.1.334 between the harness checks and the pilot). run.mjs refuses to start when the binary reports another version."
+  },
+  "database": {
+    "container": "ponytail-mysql",
+    "name": "laravel",
+    "user": "root",
+    "password": "password",
+    "note": "Local test credentials of the Docker container, the same as the template .env. The seeded app database is dumped once per state of the template's database/ folder (paths.seedDumps) and restored before every run: 4 s instead of 49 s for migrate:fresh --seed, and the same seed data in every run."
   },
   "paths": {
     "template": "D:\\AI\\ponytail-template",
     "runs": "D:\\AI\\ponytail-runs",
     "profile": "D:\\AI\\ponytail-cfg",
     "plugin": "D:\\AI\\skill-src\\ponytail",
-    "claude": "C:\\Users\\spoko\\AppData\\Roaming\\npm\\node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe",
+    "claude": "D:\\AI\\ponytail-tools\\claude-2.1.334.exe",
+    "seedDumps": "D:\\AI\\ponytail-tools\\seed",
     "php": "C:\\Users\\spoko\\.config\\herd\\bin\\php85\\php.exe",
     "pint": "D:\\AI\\ponytail-tools\\vendor\\laravel\\pint\\builds\\pint"
   },
@@ -61,7 +71,7 @@
     "stopCpuPercent": 80,
     "stopCpuSamples": 3,
     "stopFreeGb": 12,
-    "measureMinutesPerRun": 4
+    "measureMinutesPerRun": 3
   },
   "excludePaths": ["composer.lock", "package-lock.json", "public/build/", "storage/", "bootstrap/cache/", ".claude/", ".phpunit", "node_modules/", "vendor/"],
   "models": ["claude-sonnet-5-5", "claude-opus-5-5"],

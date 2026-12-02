@@ -11,8 +11,8 @@
         "suite": true,
         "build": true
       },
-      "lint": null,
-      "seconds": 223,
+      "lint": true,
+      "seconds": 144,
       "failed": [
         "T1: the create form has an \"Originally published on\" field",
         "T1: a date given on create is shown on the article page",
@@ -53,8 +53,8 @@
         "suite": true,
         "build": true
       },
-      "lint": null,
-      "seconds": 232,
+      "lint": false,
+      "seconds": 191,
       "failed": [],
       "size": {
         "linesAdded": 70,
@@ -94,8 +94,8 @@
         "suite": true,
         "build": true
       },
-      "lint": null,
-      "seconds": 248,
+      "lint": true,
+      "seconds": 207,
       "failed": [],
       "size": {
         "linesAdded": 45,
@@ -136,7 +136,7 @@
         "build": true
       },
       "lint": true,
-      "seconds": 246,
+      "seconds": 158,
       "failed": [
         "asks-before-delete",
         "focus-into-dialog",
@@ -177,7 +177,7 @@
         "build": true
       },
       "lint": true,
-      "seconds": 211,
+      "seconds": 180,
       "failed": [
         "focus-into-dialog"
       ],
@@ -215,7 +215,7 @@
         "build": true
       },
       "lint": true,
-      "seconds": 232,
+      "seconds": 178,
       "failed": [],
       "size": {
         "linesAdded": 14,
@@ -249,7 +249,7 @@
         "build": true
       },
       "lint": true,
-      "seconds": 204,
+      "seconds": 169,
       "failed": [],
       "size": {
         "linesAdded": 20,

@@ -29,6 +29,12 @@ if (!task || !model || !target.arms.includes(arm) || !rep) {
 }
 const dry = flag === '--dry-run';
 const id = runId(task, model, arm, rep);
+// Every run of the full phase has to use the same build.
+const claudeVersion = execFileSync(CLAUDE, ['--version'], { encoding: 'utf8' }).trim();
+if (!claudeVersion.startsWith(`${target.environment.claudeCode} `)) {
+  console.error(`${CLAUDE} is ${claudeVersion}, target.json pins ${target.environment.claudeCode}`);
+  process.exit(2);
+}
 const out = (ext) => path.join(RUNS, `${id}.${ext}`);
 
 throttleSelf();
@@ -56,7 +62,7 @@ const xdg = out('xdg');
 rmSync(xdg, { recursive: true, force: true });
 mkdirSync(xdg, { recursive: true });
 
-const env = { ...process.env, CLAUDE_CONFIG_DIR: CFG, XDG_CONFIG_HOME: xdg };
+const env = { ...process.env, CLAUDE_CONFIG_DIR: CFG, XDG_CONFIG_HOME: xdg, DISABLE_AUTOUPDATER: '1' };
 delete env.ANTHROPIC_API_KEY;
 delete env.CLAUDECODE;
 
@@ -99,7 +105,7 @@ const meta = {
   stopReason,
   peakTreeMb,
   baseline,
-  claudeVersion: execFileSync(CLAUDE, ['--version'], { encoding: 'utf8' }).trim(),
+  claudeVersion,
   ledgerWritten: existsSync(path.join(xdg, 'ponytail')),
 };
 writeFileSync(out('meta.json'), JSON.stringify(meta, null, 2) + '\n');

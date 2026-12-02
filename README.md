@@ -134,7 +134,8 @@ Reported next to the gate, not part of it:
 
 `node ponytail/scripts/run.mjs <task> <model> <none|ponytail> <rep>`:
 
-- a fresh copy of the prepared template (with `vendor/`, `node_modules/` and built assets) and a freshly migrated and seeded MySQL 8.4 database; laravel.io's schema is a MySQL dump, so SQLite is not an option;
+- a fresh copy of the prepared template (with `vendor/`, `node_modules/` and built assets) and a freshly seeded MySQL 8.4 database; laravel.io's schema is a MySQL dump, so SQLite is not an option. The seeded database is dumped once and restored before every run (4 s instead of 49 s for `migrate:fresh --seed`, and the same seed data in every run); after the agent has added a migration, the UI checks migrate and seed from scratch instead;
+- one pinned Claude Code build, a copy of the native binary at `paths.claude` (version and SHA-256 in `target.json`), so an update of the global install cannot land in the middle of the phase; `run.mjs` refuses to start when the binary reports another version;
 - `CLAUDE_CONFIG_DIR` points at a profile that holds only credentials, `--strict-mcp-config` with no servers, `--setting-sources project,local`, so the project's own `CLAUDE.md` and `AGENTS.md` are read and nothing from the user is;
 - both arms get identical flags; the Ponytail arm adds one `--plugin-dir`;
 - Ponytail's ledger writes to `$XDG_CONFIG_HOME`, so every run gets its own `XDG_CONFIG_HOME` next to it and `meta.json` records whether a ledger row was written;
@@ -155,8 +156,9 @@ Reported next to the gate, not part of it:
 - Every run passed the hidden checks, the existing suite, the build and Pint. In T2 the Sonnet run without Ponytail built its own dialog instead of reusing `x-modal`, and still passed all eight browser checks.
 - Four runs say nothing yet about which arm writes less; they show that the harness, the activation and the scoring work end to end.
 - The four runs took 22.5 minutes of wall time: about 2.5 minutes of agent time and 3 minutes of measuring per run, plus a minute to copy the template and reseed the database. The largest process tree was 4 GB (T1 without Ponytail, which ran the suite itself); a run shorter than the 30-second sampling interval records 0.
-- Estimate for the full phase (5 tasks × 2 arms × 3 repetitions × 2 models = 60 runs): about 1.8 hours of agent time and 4 hours of measuring, so 6 to 7 hours in all, and about $17 at API rates, of which Opus is $13. The profile is on a subscription, so that cost is usage against its limits, not a bill. The pilot covered only T1 and T2, so T3–T5 can move the agent time; the 30-minute cap bounds it at 30 hours.
-- Claude Code updated itself from 2.1.333 to 2.1.334 between the harness checks and the pilot. Every run records its version in `meta.json`; the full phase needs one pinned version for all 60 runs.
+- Estimate for the full phase (5 tasks × 2 arms × 3 repetitions × 2 models = 60 runs): about 1.8 hours of agent time and 3 hours of measuring (re-timed after the database dump below: 2.5–3.5 minutes per measured run), so about 5 hours in all, and about $17 at API rates, of which Opus is $13. The profile is on a subscription, so that cost is usage against its limits, not a bill. The pilot covered only T1 and T2, so T3–T5 can move the agent time; the 30-minute cap bounds it at 30 hours.
+- Claude Code updated itself from 2.1.333 to 2.1.334 between the harness checks and the pilot, so the harness now runs a pinned copy of 2.1.334 (above).
+- Running the existing suite in parallel was measured and left out: 58 s with four processes against 73 s serially, with the same 500 results. That saves about 15 minutes over the phase and would put four PHP workers on the laptop at once.
 
 ### Where it departs from the plan
 
