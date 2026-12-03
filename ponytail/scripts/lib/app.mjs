@@ -16,16 +16,28 @@ function freePort() {
   });
 }
 
-export function artisan(dir, args, opts = {}) {
-  // `artisan test` hands its options to Pest, which rejects --no-interaction.
-  const tail = args[0] === 'test' ? [] : ['--no-interaction'];
-  return execFileSync(PHP, ['artisan', ...args, ...tail], {
-    cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, ...opts,
-  });
-}
+// PHP inside one run's copy of the app; returns stdout.
+export const php = (dir, args, opts = {}) => execFileSync(PHP, args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, ...opts });
+
+// `artisan test` hands its options to Pest, which rejects --no-interaction.
+export const artisan = (dir, args, opts = {}) => php(dir, ['artisan', ...args, ...(args[0] === 'test' ? [] : ['--no-interaction'])], opts);
 
 const db = target.database;
 const mysql = (tool, args, opts = {}) => execFileSync('docker', ['exec', '-i', '-e', `MYSQL_PWD=${db.password}`, db.container, tool, '-u', db.user, ...args], { maxBuffer: 1 << 28, windowsHide: true, ...opts });
+
+// Starts the database container, which is stopped between jobs, and waits up
+// to two minutes for MySQL to answer.
+export async function ensureDb() {
+  execFileSync('docker', ['start', db.container], { stdio: 'ignore' });
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return void mysql('mysqladmin', ['ping'], { stdio: 'ignore' });
+    } catch {
+      if (attempt >= 60) throw new Error(`MySQL in ${db.container} does not answer`);
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+}
 
 // Hash of everything that shapes the seeded database: migrations, schema dump,
 // seeders and factories.

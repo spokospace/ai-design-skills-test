@@ -15,23 +15,23 @@
 // Usage: node ponytail/scripts/results.mjs
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { RUNS, root, target } from './lib/config.mjs';
+import { RUNS, readJson, root, target } from './lib/config.mjs';
 
-const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
-const readJsonOrEmpty = (file) => (existsSync(file) ? readJson(file) : {});
 const order = readJson(path.join(root, 'phase3', 'order.json')).runs;
 const log = existsSync(path.join(RUNS, 'phase3-log.jsonl'))
   ? readFileSync(path.join(RUNS, 'phase3-log.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
   : [];
 
-// Blind verdicts, keyed back to run ids: the judge on every run (judge.mjs) and
-// the owner on a 20-run sample (owner-sample.mjs --record), once they exist.
+// Blind verdicts, keyed back to run ids: the judge on every run (judge.mjs) and,
+// on the 20-run sample (owner-sample.mjs), a second AI reviewer plus the owner
+// if they score it too (owner-sample.mjs --record).
 const verdicts = (scoresFile, keyFile) => {
-  const scores = readJsonOrEmpty(path.join(root, 'judge', scoresFile));
-  const key = readJsonOrEmpty(path.join(root, 'judge', keyFile));
+  const scores = readJson(path.join(root, 'judge', scoresFile), {});
+  const key = readJson(path.join(root, 'judge', keyFile), {});
   return Object.fromEntries(Object.entries(scores).filter(([blind]) => key[blind]).map(([blind, v]) => [key[blind], { blind, completeness: v.completeness, wouldMerge: v.would_merge, reason: v.reason ?? v.note }]));
 };
 const judged = verdicts('scores.json', 'key.json');
+const reviewed = verdicts('sample-review.json', 'owner-key.json');
 const owned = verdicts('owner-scores.json', 'owner-key.json');
 
 const median = (xs) => {
@@ -64,7 +64,7 @@ for (const id of order) {
     turns: t.turns, toolCalls: t.toolCalls, costUsd: t.costUsd,
     tokens: (t.inputTokens ?? 0) + (t.cacheCreationTokens ?? 0) + (t.cacheReadTokens ?? 0) + (t.outputTokens ?? 0), outputTokens: t.outputTokens,
     ponytailActive: (t.hookEvents ?? []).length > 0, ledgerWritten: m.ledgerWritten, claudeVersion: m.claudeVersion,
-    judge: judged[id] ?? null, owner: owned[id] ?? null,
+    judge: judged[id] ?? null, reviewer: reviewed[id] ?? null, owner: owned[id] ?? null,
   });
 }
 
@@ -105,15 +105,27 @@ for (const task of target.tasks) {
 // lost run: it is listed apart from the runs discarded as infra failures.
 const discarded = log.filter((e) => e.status === 'discarded');
 const interrupted = log.filter((e) => e.status === 'resource-ceiling');
-// Judge vs owner on the runs both scored (spec: the post reports where they disagree).
-const both = runs.filter((r) => r.judge && r.owner);
-const agreement = both.length ? {
-  n: both.length,
-  sameCompleteness: both.filter((r) => r.judge.completeness === r.owner.completeness).length,
-  sameWouldMerge: both.filter((r) => r.judge.wouldMerge === r.owner.wouldMerge).length,
-  disagreements: both.filter((r) => r.judge.completeness !== r.owner.completeness || r.judge.wouldMerge !== r.owner.wouldMerge)
-    .map((r) => ({ id: r.id, judge: r.judge, owner: r.owner })),
-} : null;
+// The judge against a second reader ('reviewer' or 'owner') on the runs both
+// scored (spec: the post reports where they disagree).
+const agreementWith = (who) => {
+  const both = runs.filter((r) => r.judge && r[who]);
+  if (!both.length) return null;
+  const differs = (r, field) => r.judge[field] !== r[who][field];
+  return {
+    n: both.length,
+    sameCompleteness: both.filter((r) => !differs(r, 'completeness')).length,
+    sameWouldMerge: both.filter((r) => !differs(r, 'wouldMerge')).length,
+    disagreements: both.filter((r) => differs(r, 'completeness') || differs(r, 'wouldMerge'))
+      .map((r) => ({ id: r.id, judge: r.judge, [who]: r[who] })),
+  };
+};
+const agreement = { reviewer: agreementWith('reviewer'), owner: agreementWith('owner') };
+// "Would merge" on the sample, per arm, as each reader who scored it saw it.
+const readers = ['judge', 'reviewer', 'owner'].filter((who) => agreement[who] || who === 'judge');
+const sample = Object.fromEntries(target.arms.map((arm) => {
+  const sampled = runs.filter((r) => r.arm === arm && (r.reviewer || r.owner));
+  return [arm, { n: sampled.length, wouldMerge: Object.fromEntries(readers.map((who) => [who, sampled.filter((r) => r[who]?.wouldMerge).length])) }];
+}));
 
 const results = {
   generated: new Date().toISOString(),
@@ -123,11 +135,12 @@ const results = {
   runs: runs.length, expected: order.length,
   allRuns: { hours: round(sum(runs.map((r) => r.seconds)) / 3600, 1), costUsd: round(sum(runs.map((r) => r.costUsd ?? 0)), 2) },
   discarded, interrupted,
-  judged: Object.keys(judged).length, ownerScored: Object.keys(owned).length, agreement,
+  judged: Object.keys(judged).length, reviewed: Object.keys(reviewed).length, ownerScored: Object.keys(owned).length, agreement, sample,
   cells, ratios, rows: runs,
 };
 writeFileSync(path.join(root, 'results.json'), JSON.stringify(results, null, 2) + '\n');
 console.log(`${runs.length}/${order.length} runs, ${discarded.length} discarded, ${interrupted.length} interrupted by the resource ceiling and rerun`);
 console.table(cells.map((c) => ({ task: c.task, model: c.model.replace('claude-', ''), arm: c.arm, passed: c.passed, '+lines': c.medianLinesAdded, '$': c.medianCostUsd, s: c.medianSeconds, tempting: c.tempting, judge: c.judgeCompleteness.join(' '), merge: c.judgeWouldMerge })));
-if (agreement) console.log(`judge vs owner on ${agreement.n}: completeness same ${agreement.sameCompleteness}, would-merge same ${agreement.sameWouldMerge}`);
+for (const [who, a] of Object.entries(agreement)) if (a) console.log(`judge vs ${who} on ${a.n}: completeness same ${a.sameCompleteness}, would-merge same ${a.sameWouldMerge}`);
+console.table(Object.fromEntries(Object.entries(sample).map(([arm, s]) => [arm, { n: s.n, ...s.wouldMerge }])));
 console.table(ratios.map((r) => ({ task: r.task, model: r.model.replace('claude-', ''), kind: r.kind, '+lines': r.linesAdded, changed: r.linesChanged, '$': r.costUsd, s: r.seconds })));

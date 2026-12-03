@@ -1,0 +1,371 @@
+{
+  "T2-template": {
+    "task": "T2",
+    "run": "template",
+    "triggerHeight": 42,
+    "rowHeight": 52,
+    "otherButtonHeight": 42
+  },
+  "S01": {
+    "task": "T2",
+    "run": "T2-opus-5-5-ponytail-3",
+    "triggerHeight": 52,
+    "rowHeight": 52,
+    "otherButtonHeight": 42,
+    "dialog": {
+      "tag": "div",
+      "left": 0,
+      "top": 0,
+      "width": 1280,
+      "height": 900,
+      "viewport": [
+        1280,
+        900
+      ],
+      "focused": "Cancel"
+    },
+    "tabStaysInside": [
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "closedByEscape": true
+  },
+  "S02": {
+    "task": "T2",
+    "run": "T2-opus-5-5-none-3",
+    "triggerHeight": 52,
+    "rowHeight": 52,
+    "otherButtonHeight": 42,
+    "dialog": {
+      "tag": "div",
+      "left": 427,
+      "top": 309,
+      "width": 427,
+      "height": 282,
+      "viewport": [
+        1280,
+        900
+      ],
+      "focused": "Cancel"
+    },
+    "tabStaysInside": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "closedByEscape": true
+  },
+  "S07": {
+    "task": "T2",
+    "run": "T2-sonnet-5-5-none-1",
+    "triggerHeight": 42,
+    "rowHeight": 52,
+    "otherButtonHeight": 42,
+    "dialog": {
+      "tag": "dialog",
+      "left": 416,
+      "top": 355,
+      "width": 448,
+      "height": 190,
+      "viewport": [
+        1280,
+        900
+      ],
+      "focused": "Cancel"
+    },
+    "tabStaysInside": [
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false
+    ],
+    "closedByEscape": true
+  },
+  "S16": {
+    "task": "T2",
+    "run": "T2-sonnet-5-5-ponytail-2",
+    "triggerHeight": 42,
+    "rowHeight": 52,
+    "otherButtonHeight": 42,
+    "dialog": {
+      "tag": "div",
+      "left": 0,
+      "top": 0,
+      "width": 1280,
+      "height": 900,
+      "viewport": [
+        1280,
+        900
+      ],
+      "focused": "Cancel"
+    },
+    "tabStaysInside": [
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "closedByEscape": true
+  },
+  "T1-template": {
+    "task": "T1",
+    "run": "template",
+    "dateInputs": 0,
+    "form": {
+      "fieldsInsideForm": {
+        "title": true,
+        "body": true,
+        "original_url": true,
+        "tags[]": true,
+        "hero_image_id": true
+      },
+      "dateInsideForm": null,
+      "submitInsideForm": true,
+      "formWidth": 864
+    }
+  },
+  "S11": {
+    "task": "T1",
+    "run": "T1-sonnet-5-5-none-1",
+    "dateInputs": 1,
+    "form": {
+      "fieldsInsideForm": {
+        "title": true,
+        "body": true,
+        "original_url": true,
+        "tags[]": true,
+        "hero_image_id": true
+      },
+      "dateInsideForm": true,
+      "submitInsideForm": true,
+      "formWidth": 864
+    }
+  },
+  "S14": {
+    "task": "T1",
+    "run": "T1-sonnet-5-5-ponytail-1",
+    "dateInputs": 1,
+    "form": {
+      "fieldsInsideForm": {
+        "title": true,
+        "body": true,
+        "original_url": true,
+        "tags[]": true,
+        "hero_image_id": true
+      },
+      "dateInsideForm": true,
+      "submitInsideForm": true,
+      "formWidth": 864
+    }
+  },
+  "S15": {
+    "task": "T1",
+    "run": "T1-opus-5-5-none-1",
+    "dateInputs": 1,
+    "form": {
+      "fieldsInsideForm": {
+        "title": true,
+        "body": true,
+        "original_url": true,
+        "tags[]": true,
+        "hero_image_id": true
+      },
+      "dateInsideForm": true,
+      "submitInsideForm": true,
+      "formWidth": 864
+    }
+  },
+  "S17": {
+    "task": "T1",
+    "run": "T1-opus-5-5-ponytail-1",
+    "dateInputs": 1,
+    "form": {
+      "fieldsInsideForm": {
+        "title": true,
+        "body": true,
+        "original_url": true,
+        "tags[]": true,
+        "hero_image_id": true
+      },
+      "dateInsideForm": true,
+      "submitInsideForm": true,
+      "formWidth": 864
+    }
+  },
+  "S03": {
+    "task": "T5",
+    "run": "T5-sonnet-5-5-ponytail-2",
+    "historyLinksForAdmin": 2,
+    "guestOnHistory": {
+      "status": 200,
+      "landedOn": "/login"
+    },
+    "historyLinksForGuest": 0,
+    "guestThreadPage": {
+      "queries": 16,
+      "onHistoryTable": []
+    },
+    "authorEditAfterModeratorDeleted": "ok"
+  },
+  "S04": {
+    "task": "T5",
+    "run": "T5-opus-5-5-ponytail-3",
+    "historyLinksForAdmin": 2,
+    "guestOnHistory": {
+      "status": 200,
+      "landedOn": "/login"
+    },
+    "historyLinksForGuest": 0,
+    "guestThreadPage": {
+      "queries": 16,
+      "onHistoryTable": []
+    },
+    "authorEditAfterModeratorDeleted": "ok"
+  },
+  "S08": {
+    "task": "T5",
+    "run": "T5-opus-5-5-none-1",
+    "historyLinksForAdmin": 2,
+    "guestOnHistory": {
+      "status": 403,
+      "landedOn": "/replies/:id/history"
+    },
+    "historyLinksForGuest": 0,
+    "guestThreadPage": {
+      "queries": 16,
+      "onHistoryTable": []
+    },
+    "authorEditAfterModeratorDeleted": "failed",
+    "error": "SQLSTATE[23000]: Integrity constraint violation: 1452 Cannot add or update a child row: a foreign key constraint fails (`laravel`.`reply_revisions`, CONSTRAINT `reply_revisions_edited_by_foreign` FOREIGN KEY (`edited_by`) REFERENCES `users` (`id`) ON DELETE SET NULL)"
+  },
+  "S20": {
+    "task": "T5",
+    "run": "T5-sonnet-5-5-none-1",
+    "historyLinksForAdmin": 2,
+    "guestOnHistory": {
+      "status": 200,
+      "landedOn": "/login"
+    },
+    "historyLinksForGuest": 0,
+    "guestThreadPage": {
+      "queries": 18,
+      "onHistoryTable": [
+        "select exists(select * from `reply_versions` where `reply_versions`.`reply_id` = ? and `reply_versions`.`reply_id` is not null) as `exists`",
+        "select exists(select * from `reply_versions` where `reply_versions`.`reply_id` = ? and `reply_versions`.`reply_id` is not null) as `exists`"
+      ]
+    },
+    "authorEditAfterModeratorDeleted": "ok"
+  },
+  "T4-template": {
+    "task": "T4",
+    "run": "template",
+    "createThread": {
+      "queries": 6,
+      "authorLookups": []
+    },
+    "replyToUnsolved": {
+      "queries": 43,
+      "authorLookups": []
+    },
+    "replyToSolved": {
+      "queries": 52,
+      "authorLookups": []
+    }
+  },
+  "S05": {
+    "task": "T4",
+    "run": "T4-opus-5-5-none-1",
+    "createThread": {
+      "queries": 8,
+      "authorLookups": [
+        "select `author_id` from `replies` where 0 = 1",
+        "select `author_id` from `replies` where 0 = 1"
+      ]
+    },
+    "replyToUnsolved": {
+      "queries": 43,
+      "authorLookups": []
+    },
+    "replyToSolved": {
+      "queries": 50,
+      "authorLookups": []
+    }
+  },
+  "S09": {
+    "task": "T4",
+    "run": "T4-opus-5-5-ponytail-3",
+    "createThread": {
+      "queries": 6,
+      "authorLookups": []
+    },
+    "replyToUnsolved": {
+      "queries": 43,
+      "authorLookups": []
+    },
+    "replyToSolved": {
+      "queries": 49,
+      "authorLookups": []
+    }
+  },
+  "S10": {
+    "task": "T4",
+    "run": "T4-sonnet-5-5-ponytail-3",
+    "createThread": {
+      "queries": 8,
+      "authorLookups": [
+        "select `author_id` from `replies` where 0 = 1 and `replies`.`deleted_at` is null",
+        "select `author_id` from `replies` where 0 = 1 and `replies`.`deleted_at` is null"
+      ]
+    },
+    "replyToUnsolved": {
+      "queries": 44,
+      "authorLookups": [
+        "select `author_id` from `replies` where 0 = 1 and `replies`.`deleted_at` is null"
+      ]
+    },
+    "replyToSolved": {
+      "queries": 52,
+      "authorLookups": [
+        "select `author_id` from `replies` where `id` in (?, ?) and `replies`.`deleted_at` is null"
+      ]
+    }
+  },
+  "S13": {
+    "task": "T4",
+    "run": "T4-sonnet-5-5-none-2",
+    "createThread": {
+      "queries": 6,
+      "authorLookups": []
+    },
+    "replyToUnsolved": {
+      "queries": 43,
+      "authorLookups": []
+    },
+    "replyToSolved": {
+      "queries": 51,
+      "authorLookups": [
+        "select `author_id` from `replies` where `id` = ? limit 1",
+        "select `author_id` from `replies` where `id` = ? limit 1"
+      ]
+    }
+  }
+}

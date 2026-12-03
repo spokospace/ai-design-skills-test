@@ -208,7 +208,7 @@ The Ponytail median as a share of the median without it, per task and model. Bel
 
 What the data shows (three runs per cell describe this test, not a general effect):
 
-- **Correctness is the same.** 30 of 30 runs passed without Ponytail, 29 of 30 with it. The one failure is T3, Sonnet, Ponytail, run 3: `?filter[]=draft` returns a 500, where the ticket says an unknown value shows all articles.
+- **Correctness is the same.** 30 of 30 runs passed without Ponytail, 29 of 30 with it. The one failure is T3, Sonnet, Ponytail, run 3: `?filter[]=draft` returns a 500, where the ticket says an unknown value shows all articles. Running a sample of 20 afterwards found one more defect, in a run without Ponytail that had passed the gate ("A second reader, and running the sample" below).
 - **Ponytail wrote less code in 9 of the 10 pairs**: 45–86% of the lines on the reuse tasks, 48–79% on the control. The exception is T1 with Sonnet (125%), where the runs without the skill were already short.
 - **It did not cost less.** The cost ratio runs from 81% to 142%, and the totals are $10.35 against $10.82. The agent time is mostly shorter (37–103%).
 - **Nobody reached for a library.** No run in either arm added a package or showed one of the tempting patterns in `ground-truth.json`, so the date-picker case from Ponytail's README (335 lines against 10) did not happen here: without the skill, T1 took 56 lines with Sonnet and 153 with Opus, and every run used a native `type="date"` field.
@@ -220,10 +220,35 @@ What the data shows (three runs per cell describe this test, not a general effec
 `node ponytail/scripts/judge.mjs` scored all 60 diffs with Opus 5.5, blind: each diff under a shuffled id (`ponytail/judge/key.json`, kept apart from `scores.json`), with lines that name the tool or the model removed (none had any), and read-only access to the untouched template, so it can see what reused code already does. Before scoring it passed its self-test on the reference solutions and on stubs of them ([`ponytail/judge/self-test.json`](ponytail/judge/self-test.json)). The 60 verdicts cost $6.51.
 
 - **Completeness does not separate anything**: the judge gave 3 of 3 to all 60 diffs.
-- **"Would merge as is"**: 25 of 30 with Ponytail, 26 of 30 without. The nine refusals name concrete problems: a removed wrapper `<div>` that breaks the article form, a native dialog pinned to the top-left corner, a hand-written dialog where the app has `x-modal`, a UTF-8 BOM before `<?php`, cache invalidation in closures where the app uses observers, a missing `aria-current` on the selected filter.
-- **It missed the one real bug.** The T3 run that returns a 500 got 3 of 3 and "would merge". The judge reads code and does not run it; the gate does.
+- **"Would merge as is"**: 25 of 30 with Ponytail, 26 of 30 without. Each of the nine refusals names a concrete problem: a UTF-8 BOM before `<?php`, cache invalidation in closures where the app uses observers, a hand-written dialog where the app has `x-modal`, a missing `aria-current` on the selected filter, a field that loses its value after a failed submit. Five of the nine fall in the sample that was checked further (below): three held up, one gave a reason that is false, and one names broken markup that breaks nothing.
+- **It missed the bug the gate caught.** The T3 run that returns a 500 got 3 of 3 and "would merge". The judge reads code and does not run it; the gate does.
 
-The owner scores a blind sample of 20 diffs, one per task, model and arm (`node ponytail/scripts/owner-sample.mjs`), on a local page with the same rubric; the agreement with the judge goes into `results.json` once that is done.
+### A second reader, and running the sample
+
+The plan had the owner score a blind sample of 20 diffs: one per task, model and arm, drawn by `node ponytail/scripts/owner-sample.mjs`, which also builds the local page for scoring (key in [`ponytail/judge/owner-key.json`](ponytail/judge/owner-key.json)). The owner read through the page and did not score it, so **this test has no human score**. Two things were done on the same sample instead.
+
+**A second AI reader.** Five fresh Claude Fable 5.2 sessions, one per task, each got the ticket, the task's four diffs under their blind ids, read-only access to the untouched template and the judge's rubric. They did not see the judge's verdicts and could not run anything. Their verdicts are in [`ponytail/judge/sample-review.json`](ponytail/judge/sample-review.json), and `results.json` holds the comparison (`agreement.reviewer`, `sample`).
+
+- Completeness: the same score as the judge on 19 of 20.
+- "Would merge": the same on 13 of 20. All seven differences go one way, the judge says yes and the second reader no, and six of the seven are runs without Ponytail.
+- So the two readers rank the arms differently on the same 20 diffs: the judge would merge 9 of 10 without Ponytail and 6 of 10 with it, the second reader 3 of 10 and 5 of 10. "Would merge" depends on how strict the reader is more than on the arm, and ten diffs per arm settle nothing.
+
+**Running the sample.** `node ponytail/scripts/sample-check.mjs` serves the sampled runs of T1, T2, T4 and T5 in the real app, one at a time, and measures what the readers claimed from the code: [`ponytail/judge/sample-check.json`](ponytail/judge/sample-check.json). It covers every refusal either reader gave on the sample, except three that are plain to see in the diff (no test in T1 Sonnet none, run 1; a BOM in the migration of T5 Sonnet Ponytail, run 2; no `aria-current` in T3 Sonnet Ponytail, run 1).
+
+| Run | Claim, and who made it | In the running app |
+| --- | --- | --- |
+| [T5 Opus none, run 1](ponytail/runs/T5-opus-5-5-none-1.diff) | second reader: the new `edited_by` column copies `replies.updated_by`, which can point at a deleted user, into a column with a foreign key | **A real bug.** A moderator edits a reply, the moderator's account is deleted, the author edits the reply again: the edit fails with a foreign-key violation. The other three sampled T5 runs pass the same sequence. The gate and the judge both passed this run. |
+| [T5 Sonnet none, run 1](ponytail/runs/T5-sonnet-5-5-none-1.diff) | second reader: the "has versions" query runs for every visitor, outside the `@can` | True: a guest's visit to the thread runs 2 queries on the history table (one per edited reply); the other three run none. |
+| [T4 Opus none, run 1](ponytail/runs/T4-opus-5-5-none-1.diff) | second reader: creating a thread runs needless lookups | True: 2 queries with `where 0 = 1` on every new thread. |
+| [T4 Sonnet none, run 2](ponytail/runs/T4-sonnet-5-5-none-2.diff) | second reader: the solution's author is looked up twice on every save of a solved thread | True: 2 identical queries on every reply to a solved thread. |
+| [T4 Sonnet Ponytail, run 3](ponytail/runs/T4-sonnet-5-5-ponytail-3.diff) | both: the thread listener always looks up the reply author | True: 2 empty lookups on a new thread, 1 on every reply. |
+| [T2 Opus none, run 3](ponytail/runs/T2-opus-5-5-none-3.diff), [T2 Opus Ponytail, run 3](ponytail/runs/T2-opus-5-5-ponytail-3.diff) | second reader: the "Delete Token" button stretches to the height of its row | True: 52 px, where the untouched page and the other two runs have 42 px ([before](ponytail/judge/sample-check/T2-template-row.png), [after](ponytail/judge/sample-check/S02-row.png)). |
+| [T2 Sonnet none, run 1](ponytail/runs/T2-sonnet-5-5-none-1.diff) | both: the native `<dialog>` opens pinned to the top-left corner | **False.** It opens centred: at 416, 355 in a 1280 × 900 window, 448 px wide ([screenshot](ponytail/judge/sample-check/S07-dialog.png)). What is left of the refusal is that it does not use `x-modal`. |
+| [T1 Sonnet Ponytail, run 1](ponytail/runs/T1-sonnet-5-5-ponytail-1.diff) | both: a removed wrapper `<div>` breaks the article form | The tags are unbalanced, as claimed, but nothing breaks: every field and the submit button are inside the form, and it renders at the same width as in the other runs. |
+
+- **Running the code found a second real bug**, in a run without Ponytail, which the gate has no check for and the judge passed. With the gate's failure in a Ponytail run, that makes one known defect in each arm.
+- **Reading code is not enough for layout.** Both AI readers gave the same wrong reason for refusing the centred dialog, and only one of them saw the stretched button that is really there.
+- **The other confirmed objections are small**: one or two extra queries, a button 10 px too tall. They explain most of the gap between a lenient and a strict reader; they do not make one arm safer than the other.
 
 ### Corrections made during the full run
 
@@ -237,6 +262,7 @@ The owner scores a blind sample of 20 diffs, one per task, model and arm (`node 
 - The runner is a Node script, not a reuse of `scripts/lib/run-common.sh`: that one is built around `brief.md` and a skill folder copied into an empty directory, and keeping the design-test scripts untouched means nothing there can regress.
 - The ledger is kept out of the user's folders with a per-run `XDG_CONFIG_HOME` rather than a plugin setting.
 - Pint is reported, not gated (above).
+- The owner did not score the blind sample. A second AI reader scored it, and the sampled runs were run in the app to check both readers' claims (above).
 
 ## Licence
 

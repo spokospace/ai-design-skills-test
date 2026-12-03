@@ -2,18 +2,24 @@
 // plus the pieces every script shares: the run id, the CPU budget and a fresh
 // copy of the template. Windows only (robocopy, PowerShell, CIM).
 import { execFileSync } from 'node:child_process';
-import { readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// A JSON file; with a fallback, a missing file gives the fallback instead of throwing.
+export const readJson = (file, fallback) => (fallback !== undefined && !existsSync(file) ? fallback : JSON.parse(readFileSync(file, 'utf8')));
+
 export const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const tasksDir = path.join(root, 'tasks');
-export const target = JSON.parse(readFileSync(path.join(root, 'target.json'), 'utf8'));
+export const target = readJson(path.join(root, 'target.json'));
 export const limits = target.limits;
 
 export const RUNS = process.env.PONYTAIL_RUNS || target.paths.runs;
 export const TEMPLATE = process.env.PONYTAIL_TEMPLATE || target.paths.template;
+// The owner's blind sample page and the screenshots of the sample: local, next
+// to the runs, not in the repo.
+export const OWNER_PAGE = path.join(path.dirname(RUNS), 'ponytail-owner');
 // The real php.exe: Herd's `php` on PATH is a .bat, which spawn() cannot start
 // without a shell (and a shell would leave php.exe orphaned on taskkill).
 export const PHP = process.env.PHP_BIN || target.paths.php;

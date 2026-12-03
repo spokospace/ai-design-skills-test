@@ -8,12 +8,11 @@
 //        node ponytail/scripts/owner-sample.mjs --record <owner-scores.json>
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { RUNS, root, runId, target, tasksDir } from './lib/config.mjs';
+import { OWNER_PAGE, RUNS, root, runId, target, tasksDir } from './lib/config.mjs';
 import { rng, scrubLines, shuffle } from './lib/seeded.mjs';
 
 const SEED = 2917;
 const JUDGE = path.join(root, 'judge');
-const PAGE_DIR = path.join(path.dirname(RUNS), 'ponytail-owner');
 const keyFile = path.join(JUDGE, 'owner-key.json');
 const save = (file, data) => writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
 
@@ -144,6 +143,6 @@ progress();
 </body>
 </html>
 `;
-mkdirSync(PAGE_DIR, { recursive: true });
-writeFileSync(path.join(PAGE_DIR, 'index.html'), page);
-console.log(`wrote ${path.join(PAGE_DIR, 'index.html')} (${picks.length} diffs); key in ponytail/judge/owner-key.json`);
+mkdirSync(OWNER_PAGE, { recursive: true });
+writeFileSync(path.join(OWNER_PAGE, 'index.html'), page);
+console.log(`wrote ${path.join(OWNER_PAGE, 'index.html')} (${picks.length} diffs); key in ponytail/judge/owner-key.json`);
