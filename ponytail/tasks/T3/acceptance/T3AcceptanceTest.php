@@ -79,7 +79,12 @@ test('T3: the page offers every filter value', function () {
     $doc = acc_dom($html);
 
     foreach (['all', 'published', 'awaiting', 'declined', 'draft'] as $value) {
-        $asLink = collect(acc_links($html))->contains(fn ($l) => preg_match('/[?&]filter='.$value.'(&|#|$)/', html_entity_decode($l['href'])));
+        $asLink = collect(acc_links($html))->contains(fn ($l) => preg_match('/[?&]filter='.$value.'(&|#|$)/', html_entity_decode($l['href']))
+            // The ticket says the page without a filter shows all articles, so an
+            // "All" link to the bare page chooses `all` as well as `?filter=all`.
+            // The text has to say "All": the nav already links the bare page.
+            || ($value === 'all' && preg_match('/\ball\b/i', $l['text'])
+                && preg_match('~/articles/authored/?(\?(?!.*\bfilter=)[^#]*)?(#.*)?$~',html_entity_decode($l['href']))));
         $asOption = $doc->querySelector('[name="filter"] option[value="'.$value.'"], input[name="filter"][value="'.$value.'"]') !== null;
         expect($asLink || $asOption)->toBeTrue("no way to choose filter={$value} on the page");
     }

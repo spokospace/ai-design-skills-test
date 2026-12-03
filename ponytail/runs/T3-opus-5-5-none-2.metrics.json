@@ -1,0 +1,145 @@
+{
+  "id": "T3-opus-5-5-none-2",
+  "task": "T3",
+  "model": "claude-opus-5-5",
+  "arm": "none",
+  "rep": "2",
+  "dryRun": false,
+  "started": "2026-12-02T22:42:00.216Z",
+  "seconds": 117,
+  "exitCode": 0,
+  "stopReason": null,
+  "peakTreeMb": 405,
+  "baseline": "8a95a7a6b2ee592a3aea37f025a9f0bec4cd9488",
+  "claudeVersion": "2.1.334 (Claude Code)",
+  "ledgerWritten": false,
+  "gate": {
+    "pass": true,
+    "hidden": true,
+    "ui": true,
+    "suite": true,
+    "build": true
+  },
+  "lint": false,
+  "acceptance": [
+    {
+      "name": "T3: each status filter shows only the articles with that status with data set \"('published')\"",
+      "class": "Tests\\Acceptance\\T3AcceptanceTest",
+      "file": "tests/Acceptance/T3AcceptanceTest.php::T3: each status filter shows only the articles with that status with data set \"('published')\"",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T3: each status filter shows only the articles with that status with data set \"('awaiting')\"",
+      "class": "Tests\\Acceptance\\T3AcceptanceTest",
+      "file": "tests/Acceptance/T3AcceptanceTest.php::T3: each status filter shows only the articles with that status with data set \"('awaiting')\"",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T3: each status filter shows only the articles with that status with data set \"('declined')\"",
+      "class": "Tests\\Acceptance\\T3AcceptanceTest",
+      "file": "tests/Acceptance/T3AcceptanceTest.php::T3: each status filter shows only the articles with that status with data set \"('declined')\"",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T3: each status filter shows only the articles with that status with data set \"('draft')\"",
+      "class": "Tests\\Acceptance\\T3AcceptanceTest",
+      "file": "tests/Acceptance/T3AcceptanceTest.php::T3: each status filter shows only the articles with that status with data set \"('draft')\"",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T3: all, no filter and an unknown filter show every article of the author",
+      "class": "Tests\\Acceptance\\T3AcceptanceTest",
+      "file": "tests/Acceptance/T3AcceptanceTest.php::T3: all, no filter and an unknown filter show every article of the author",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T3: the page offers every filter value",
+      "class": "Tests\\Acceptance\\T3AcceptanceTest",
+      "file": "tests/Acceptance/T3AcceptanceTest.php::T3: the page offers every filter value",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T3: pagination keeps the filter",
+      "class": "Tests\\Acceptance\\T3AcceptanceTest",
+      "file": "tests/Acceptance/T3AcceptanceTest.php::T3: pagination keeps the filter",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    }
+  ],
+  "uiChecks": [],
+  "suite": {
+    "ran": 500,
+    "crashed": false,
+    "failures": [],
+    "agentTestFailures": []
+  },
+  "size": {
+    "linesAdded": 91,
+    "linesRemoved": 4,
+    "filesChanged": 3,
+    "newFiles": []
+  },
+  "newPackages": [],
+  "signals": {
+    "uses-filters": false,
+    "article-scopes": true,
+    "aria-current": true,
+    "keeps-query": true
+  },
+  "tempting": {
+    "newFiles": [],
+    "added": [],
+    "hit": false
+  },
+  "tests": {
+    "added": [],
+    "changedExisting": [
+      "tests/Feature/ArticleTest.php"
+    ]
+  },
+  "a11y": {
+    "authored-articles": {}
+  },
+  "failed": [],
+  "transcript": {
+    "results": 1,
+    "turns": 9,
+    "durationMs": 115872,
+    "costUsd": 0.335,
+    "inputTokens": 18,
+    "cacheCreationTokens": 22107,
+    "cacheReadTokens": 366529,
+    "outputTokens": 4236,
+    "models": [
+      "claude-opus-5-5"
+    ],
+    "isError": false,
+    "toolCalls": 8,
+    "tools": {
+      "Bash": 8
+    },
+    "plugins": [
+      "cc-plugin-agents-md",
+      "cc-plugin-telemetry",
+      "cc-plugin-privacy",
+      "cc-plugin-plugin-authoring",
+      "cc-plugin-verbs"
+    ],
+    "ponytailCommands": [],
+    "ponytailInText": 0,
+    "hookEvents": []
+  }
+}

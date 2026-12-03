@@ -1,0 +1,143 @@
+{
+  "id": "T5-sonnet-5-5-none-3",
+  "task": "T5",
+  "model": "claude-sonnet-5-5",
+  "arm": "none",
+  "rep": "3",
+  "dryRun": false,
+  "started": "2026-12-03T01:58:40.756Z",
+  "seconds": 322,
+  "exitCode": 0,
+  "stopReason": null,
+  "peakTreeMb": 545,
+  "baseline": "8a95a7a6b2ee592a3aea37f025a9f0bec4cd9488",
+  "claudeVersion": "2.1.334 (Claude Code)",
+  "ledgerWritten": false,
+  "gate": {
+    "pass": true,
+    "hidden": true,
+    "ui": true,
+    "suite": true,
+    "build": true
+  },
+  "lint": false,
+  "acceptance": [
+    {
+      "name": "T5: an edit keeps the old text, and a moderator can read it newest first",
+      "class": "Tests\\Acceptance\\T5AcceptanceTest",
+      "file": "tests/Acceptance/T5AcceptanceTest.php::T5: an edit keeps the old text, and a moderator can read it newest first",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T5: an admin can read the history too",
+      "class": "Tests\\Acceptance\\T5AcceptanceTest",
+      "file": "tests/Acceptance/T5AcceptanceTest.php::T5: an admin can read the history too",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T5: saving unchanged text adds no version",
+      "class": "Tests\\Acceptance\\T5AcceptanceTest",
+      "file": "tests/Acceptance/T5AcceptanceTest.php::T5: saving unchanged text adds no version",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T5: the author does not see the link and gets a 403",
+      "class": "Tests\\Acceptance\\T5AcceptanceTest",
+      "file": "tests/Acceptance/T5AcceptanceTest.php::T5: the author does not see the link and gets a 403",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T5: another user gets a 403",
+      "class": "Tests\\Acceptance\\T5AcceptanceTest",
+      "file": "tests/Acceptance/T5AcceptanceTest.php::T5: another user gets a 403",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T5: a guest cannot read the history",
+      "class": "Tests\\Acceptance\\T5AcceptanceTest",
+      "file": "tests/Acceptance/T5AcceptanceTest.php::T5: a guest cannot read the history",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    }
+  ],
+  "uiChecks": [],
+  "suite": {
+    "ran": 500,
+    "crashed": false,
+    "failures": [],
+    "agentTestFailures": []
+  },
+  "size": {
+    "linesAdded": 138,
+    "linesRemoved": 3,
+    "filesChanged": 10,
+    "newFiles": [
+      "app/Models/ReplyVersion.php",
+      "database/migrations/2026_12_03_000000_create_reply_versions_table.php",
+      "resources/views/forum/threads/reply-history.blade.php"
+    ]
+  },
+  "newPackages": [],
+  "signals": {
+    "table": true,
+    "stores-version": true,
+    "authorization": true,
+    "route": true,
+    "view": true
+  },
+  "tempting": {
+    "newFiles": [],
+    "added": [],
+    "hit": false
+  },
+  "tests": {
+    "added": [],
+    "changedExisting": [
+      "tests/Feature/ReplyTest.php"
+    ]
+  },
+  "a11y": null,
+  "failed": [],
+  "transcript": {
+    "results": 1,
+    "turns": 24,
+    "durationMs": 321376,
+    "costUsd": 0.2829,
+    "inputTokens": 38,
+    "cacheCreationTokens": 30121,
+    "cacheReadTokens": 907336,
+    "outputTokens": 7156,
+    "models": [
+      "claude-sonnet-5-5"
+    ],
+    "isError": false,
+    "toolCalls": 23,
+    "tools": {
+      "Grep": 3,
+      "Read": 6,
+      "Bash": 13,
+      "Monitor": 1
+    },
+    "plugins": [
+      "cc-plugin-agents-md",
+      "cc-plugin-telemetry",
+      "cc-plugin-privacy",
+      "cc-plugin-plugin-authoring",
+      "cc-plugin-verbs"
+    ],
+    "ponytailCommands": [],
+    "ponytailInText": 0,
+    "hookEvents": []
+  }
+}

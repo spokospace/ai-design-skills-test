@@ -28,8 +28,14 @@ function t5_fixture(TestCase $test): array
 {
     $author = User::factory()->create(['username' => 'replyauthor']);
     $thread = Thread::factory()->create(['subject' => 'History thread', 'slug' => 'history-thread']);
-    $reply = Reply::factory()->create(['author_id' => $author->id, 'replyable_id' => $thread->id, 'replyable_type' => Thread::TABLE, 'body' => T5_V1]);
-    Reply::factory()->create(['replyable_id' => $thread->id, 'replyable_type' => Thread::TABLE, 'body' => 'A reply nobody edited']);
+    // Both replies were posted a day ago and the unedited one never touched since,
+    // as on a real forum. ReplyFactory gives a random past created_at with
+    // updated_at = now, which the app's own Reply::isUpdated() (updated_at >
+    // created_at) reads as "edited": a link placed in the existing "Last updated"
+    // block would then show on the unedited reply too.
+    $posted = ['created_at' => now()->subDay(), 'updated_at' => now()->subDay()];
+    $reply = Reply::factory()->create(['author_id' => $author->id, 'replyable_id' => $thread->id, 'replyable_type' => Thread::TABLE, 'body' => T5_V1, ...$posted]);
+    Reply::factory()->create(['replyable_id' => $thread->id, 'replyable_type' => Thread::TABLE, 'body' => 'A reply nobody edited', ...$posted]);
 
     $test->actingAs($author);
     foreach ([T5_V2, T5_V2, T5_V3] as $body) {

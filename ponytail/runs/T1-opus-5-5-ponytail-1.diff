@@ -1,0 +1,210 @@
+diff --git a/app/Http/Requests/ArticleRequest.php b/app/Http/Requests/ArticleRequest.php
+index 0c2e5d47..31ac0317 100644
+--- a/app/Http/Requests/ArticleRequest.php
++++ b/app/Http/Requests/ArticleRequest.php
+@@ -20,6 +20,7 @@ class ArticleRequest extends Request
+             'tags' => 'array|nullable',
+             'tags.*' => 'exists:tags,id',
+             'original_url' => 'url|nullable',
++            'originally_published_at' => ['nullable', 'date', 'before_or_equal:today'],
+             'submitted' => ['required', 'boolean'],
+         ];
+     }
+diff --git a/app/Jobs/CreateArticle.php b/app/Jobs/CreateArticle.php
+index 25b5236c..d3d19752 100644
+--- a/app/Jobs/CreateArticle.php
++++ b/app/Jobs/CreateArticle.php
+@@ -12,6 +12,8 @@ final class CreateArticle
+ {
+     private $originalUrl;
+ 
++    private $originallyPublishedAt;
++
+     private $tags;
+ 
+     public function __construct(
+@@ -24,6 +26,7 @@ final class CreateArticle
+         array $options = []
+     ) {
+         $this->originalUrl = $options['original_url'] ?? null;
++        $this->originallyPublishedAt = $options['originally_published_at'] ?? null;
+         $this->tags = $options['tags'] ?? [];
+     }
+ 
+@@ -38,6 +41,7 @@ final class CreateArticle
+             $request->heroImageId(),
+             [
+                 'original_url' => $request->originalUrl(),
++                'originally_published_at' => $request->get('originally_published_at'),
+                 'tags' => $request->tags(),
+             ],
+         );
+@@ -51,6 +55,7 @@ final class CreateArticle
+             'hero_image_id' => $this->heroImageId,
+             'body' => $this->body,
+             'original_url' => $this->originalUrl,
++            'originally_published_at' => $this->originallyPublishedAt,
+             'slug' => $this->title,
+             'submitted_at' => $this->shouldBeSubmitted ? now() : null,
+             'approved_at' => $this->canBeAutoApproved() ? now() : null,
+diff --git a/app/Jobs/UpdateArticle.php b/app/Jobs/UpdateArticle.php
+index a73d03f1..25234bd2 100644
+--- a/app/Jobs/UpdateArticle.php
++++ b/app/Jobs/UpdateArticle.php
+@@ -10,6 +10,8 @@ final class UpdateArticle
+ {
+     private $originalUrl;
+ 
++    private $originallyPublishedAt;
++
+     private $tags;
+ 
+     public function __construct(
+@@ -21,6 +23,7 @@ final class UpdateArticle
+         array $options = []
+     ) {
+         $this->originalUrl = $options['original_url'] ?? null;
++        $this->originallyPublishedAt = $options['originally_published_at'] ?? null;
+         $this->tags = $options['tags'] ?? [];
+     }
+ 
+@@ -34,6 +37,7 @@ final class UpdateArticle
+             $request->heroImageId(),
+             [
+                 'original_url' => $request->originalUrl(),
++                'originally_published_at' => $request->get('originally_published_at'),
+                 'tags' => $request->tags(),
+             ],
+         );
+@@ -48,6 +52,7 @@ final class UpdateArticle
+             'body' => $this->body,
+             'hero_image_id' => $this->heroImageId,
+             'original_url' => $this->originalUrl,
++            'originally_published_at' => $this->originallyPublishedAt,
+             'slug' => $this->title,
+         ]);
+ 
+diff --git a/app/Models/Article.php b/app/Models/Article.php
+index ad6aad1d..a56cb263 100644
+--- a/app/Models/Article.php
++++ b/app/Models/Article.php
+@@ -43,6 +43,7 @@ final class Article extends Model implements Feedable
+         'title',
+         'body',
+         'original_url',
++        'originally_published_at',
+         'slug',
+         'hero_image_id',
+         'hero_image_url',
+@@ -75,6 +76,7 @@ final class Article extends Model implements Feedable
+     protected function casts(): array
+     {
+         return [
++            'originally_published_at' => 'date',
+             'submitted_at' => 'datetime',
+             'approved_at' => 'datetime',
+             'shared_at' => 'datetime',
+diff --git a/database/migrations/2026_12_03_000000_add_originally_published_at_to_articles_table.php b/database/migrations/2026_12_03_000000_add_originally_published_at_to_articles_table.php
+new file mode 100644
+index 00000000..e9b7e09b
+--- /dev/null
++++ b/database/migrations/2026_12_03_000000_add_originally_published_at_to_articles_table.php
+@@ -0,0 +1,15 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::table('articles', function (Blueprint $table) {
++            $table->date('originally_published_at')->nullable()->after('original_url');
++        });
++    }
++};
+diff --git a/resources/views/articles/show.blade.php b/resources/views/articles/show.blade.php
+index 412bc530..24deb34c 100644
+--- a/resources/views/articles/show.blade.php
++++ b/resources/views/articles/show.blade.php
+@@ -88,6 +88,12 @@
+                                 {{ $article->createdAt()->format('j M, Y') }}
+                             </span>
+ 
++                            @if ($article->originally_published_at)
++                                <span class="text-sm">
++                                    Originally published on {{ $article->originally_published_at->format('j M, Y') }}
++                                </span>
++                            @endif
++
+                             <span class="text-sm">
+                                 {{ $article->readTime() }} min read
+                             </span>
+diff --git a/resources/views/components/articles/form.blade.php b/resources/views/components/articles/form.blade.php
+index aac69478..e03d29bb 100644
+--- a/resources/views/components/articles/form.blade.php
++++ b/resources/views/components/articles/form.blade.php
+@@ -91,6 +91,12 @@
+                             If you have already posted this article on your own site, enter the URL here and the content will be attributed to you.
+                         </span>
+                     </div>
++
++                    <div class="space-y-1">
++                        <x-forms.label for="originally_published_at">Originally published on</x-forms.label>
++
++                        <x-forms.inputs.input type="date" name="originally_published_at" id="originally_published_at" :value="old('originally_published_at', $article?->originally_published_at?->toDateString())" :max="today()->toDateString()" />
++                    </div>
+                 </div>
+ 
+                 <div class="grow space-y-6">
+diff --git a/tests/Feature/ArticleTest.php b/tests/Feature/ArticleTest.php
+index fcc231b3..e0306955 100644
+--- a/tests/Feature/ArticleTest.php
++++ b/tests/Feature/ArticleTest.php
+@@ -719,3 +719,44 @@ test('verified authors skip the approval message when submitting new article', f
+         return $job->article->hero_image_id === 'NoiJZhDF4Es';
+     });
+ });
++
++test('users can set an originally published date shown on the article', function () {
++    $this->login();
++
++    $this->post('/articles', [
++        'title' => 'Using database migrations',
++        'body' => 'This article will go into depth on working with database migrations.',
++        'originally_published_at' => '2024-05-01',
++        'submitted' => '0',
++    ])->assertRedirect('/articles/using-database-migrations');
++
++    $this->get('/articles/using-database-migrations')
++        ->assertSee('Originally published on 1 May, 2024');
++});
++
++test('users can change the originally published date when editing', function () {
++    $user = $this->createUser();
++    Article::factory()->create(['author_id' => $user->id(), 'slug' => 'my-first-article']);
++
++    $this->loginAs($user);
++
++    $this->put('/articles/my-first-article', [
++        'title' => 'My First Article',
++        'body' => 'This article will go into depth on working with database migrations.',
++        'originally_published_at' => '2023-02-10',
++        'submitted' => '0',
++    ])->assertSessionHasNoErrors();
++
++    expect(Article::first()->originally_published_at->toDateString())->toBe('2023-02-10');
++});
++
++test('originally published date cannot be in the future', function () {
++    $this->login();
++
++    $this->post('/articles', [
++        'title' => 'Using database migrations',
++        'body' => 'This article will go into depth on working with database migrations.',
++        'originally_published_at' => now()->addDay()->toDateString(),
++        'submitted' => '0',
++    ])->assertSessionHasErrors('originally_published_at');
++});

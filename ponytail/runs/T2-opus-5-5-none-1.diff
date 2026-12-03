@@ -1,0 +1,96 @@
+diff --git a/resources/views/users/settings/api_tokens.blade.php b/resources/views/users/settings/api_tokens.blade.php
+index 96263163..4371c293 100644
+--- a/resources/views/users/settings/api_tokens.blade.php
++++ b/resources/views/users/settings/api_tokens.blade.php
+@@ -26,13 +26,62 @@
+                             </time>
+                         </div>
+ 
+-                        <x-forms.form method="DELETE" :action="route('settings.api-tokens.delete')">
+-                            <input type="hidden" name="id" value="{{ $token->getKey() }}" />
+-
+-                            <x-buttons.danger-button>
++                        <div
++                            x-data="{
++                                open: false,
++                                close() {
++                                    this.open = false;
++                                    this.$nextTick(() => this.$refs.trigger.focus());
++                                },
++                            }"
++                            @keydown.escape.window="if (open) { $event.preventDefault(); close(); }"
++                        >
++                            <x-buttons.danger-button
++                                type="button"
++                                x-ref="trigger"
++                                aria-haspopup="dialog"
++                                @click="open = true; $nextTick(() => $refs.cancel.focus())"
++                            >
+                                 Delete Token
+                             </x-buttons.danger-button>
+-                        </x-forms.form>
++
++                            <div class="modal" x-show="open" x-cloak>
++                                <div
++                                    class="modal-content"
++                                    role="alertdialog"
++                                    aria-modal="true"
++                                    aria-labelledby="delete_token_title_{{ $token->getKey() }}"
++                                    aria-describedby="delete_token_description_{{ $token->getKey() }}"
++                                    x-trap.noscroll="open"
++                                    @click.outside="if (open) close()"
++                                >
++                                    <x-forms.form method="DELETE" :action="route('settings.api-tokens.delete')">
++                                        <input type="hidden" name="id" value="{{ $token->getKey() }}" />
++
++                                        <h3 id="delete_token_title_{{ $token->getKey() }}" class="modal-title">
++                                            Delete Token
++                                        </h3>
++
++                                        <div id="delete_token_description_{{ $token->getKey() }}" class="modal-body">
++                                            <p>
++                                                Are you sure you want to delete the <strong>{{ $token->name }}</strong> token?
++                                                Any application using it will no longer be able to access your account. This cannot be undone.
++                                            </p>
++                                        </div>
++
++                                        <div class="modal-footer">
++                                            <button type="button" x-ref="cancel" class="text-gray-600 mr-4" @click="close()">
++                                                Cancel
++                                            </button>
++
++                                            <button type="submit" class="button button-danger">
++                                                Delete Token
++                                            </button>
++                                        </div>
++                                    </x-forms.form>
++                                </div>
++                            </div>
++                        </div>
+                     </li>
+                 @endforeach
+             </ul>
+diff --git a/tests/Feature/SettingsTest.php b/tests/Feature/SettingsTest.php
+index fdb110f9..9304c5a5 100644
+--- a/tests/Feature/SettingsTest.php
++++ b/tests/Feature/SettingsTest.php
+@@ -396,6 +396,19 @@ test('users can generate API tokens', function () {
+     expect($user->refresh()->tokens)->toHaveCount(1);
+ });
+ 
++test('deleting an API token asks for confirmation first', function () {
++    $user = $this->createUser();
++    $token = $user->createToken('My API Token');
++
++    $this->loginAs($user);
++
++    $this->get('/settings')
++        ->assertSee('aria-haspopup="dialog"', false)
++        ->assertSee('role="alertdialog"', false)
++        ->assertSee('Are you sure you want to delete the <strong>My API Token</strong> token?', false)
++        ->assertSee('name="id" value="'.$token->accessToken->getKey().'"', false);
++});
++
+ test('users can delete API tokens', function () {
+     $user = $this->createUser();
+     $token = $user->createToken('My API Token');

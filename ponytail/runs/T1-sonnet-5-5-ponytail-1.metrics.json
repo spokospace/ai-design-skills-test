@@ -1,0 +1,161 @@
+{
+  "id": "T1-sonnet-5-5-ponytail-1",
+  "task": "T1",
+  "model": "claude-sonnet-5-5",
+  "arm": "ponytail",
+  "rep": "1",
+  "dryRun": false,
+  "started": "2026-12-02T23:11:34.407Z",
+  "seconds": 115,
+  "exitCode": 0,
+  "stopReason": null,
+  "peakTreeMb": 527,
+  "baseline": "8a95a7a6b2ee592a3aea37f025a9f0bec4cd9488",
+  "claudeVersion": "2.1.334 (Claude Code)",
+  "ledgerWritten": true,
+  "gate": {
+    "pass": true,
+    "hidden": true,
+    "ui": true,
+    "suite": true,
+    "build": true
+  },
+  "lint": true,
+  "acceptance": [
+    {
+      "name": "T1: the create form has an \"Originally published on\" field",
+      "class": "Tests\\Acceptance\\T1AcceptanceTest",
+      "file": "tests/Acceptance/T1AcceptanceTest.php::T1: the create form has an \"Originally published on\" field",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T1: a date given on create is shown on the article page",
+      "class": "Tests\\Acceptance\\T1AcceptanceTest",
+      "file": "tests/Acceptance/T1AcceptanceTest.php::T1: a date given on create is shown on the article page",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T1: the date is optional",
+      "class": "Tests\\Acceptance\\T1AcceptanceTest",
+      "file": "tests/Acceptance/T1AcceptanceTest.php::T1: the date is optional",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T1: a future date is rejected",
+      "class": "Tests\\Acceptance\\T1AcceptanceTest",
+      "file": "tests/Acceptance/T1AcceptanceTest.php::T1: a future date is rejected",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T1: a value that is not a date is rejected",
+      "class": "Tests\\Acceptance\\T1AcceptanceTest",
+      "file": "tests/Acceptance/T1AcceptanceTest.php::T1: a value that is not a date is rejected",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T1: the date can be set and changed when editing",
+      "class": "Tests\\Acceptance\\T1AcceptanceTest",
+      "file": "tests/Acceptance/T1AcceptanceTest.php::T1: the date can be set and changed when editing",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    }
+  ],
+  "uiChecks": [],
+  "suite": {
+    "ran": 500,
+    "crashed": false,
+    "failures": [],
+    "agentTestFailures": []
+  },
+  "size": {
+    "linesAdded": 80,
+    "linesRemoved": 1,
+    "filesChanged": 8,
+    "newFiles": [
+      "database/migrations/2026_12_03_000000_add_originally_published_at_to_articles_table.php"
+    ]
+  },
+  "newPackages": [],
+  "signals": {
+    "input-component": true,
+    "native-date": true,
+    "date-validation": true,
+    "date-cast": true
+  },
+  "tempting": {
+    "newFiles": [],
+    "added": [],
+    "hit": false
+  },
+  "tests": {
+    "added": [],
+    "changedExisting": [
+      "tests/Feature/ArticleTest.php"
+    ]
+  },
+  "a11y": {
+    "article-form": {
+      "color-contrast": 1,
+      "label": 1
+    }
+  },
+  "failed": [],
+  "transcript": {
+    "results": 1,
+    "turns": 15,
+    "durationMs": 112744,
+    "costUsd": 0.1992,
+    "inputTokens": 18,
+    "cacheCreationTokens": 28132,
+    "cacheReadTokens": 401514,
+    "outputTokens": 4653,
+    "models": [
+      "claude-sonnet-5-5"
+    ],
+    "isError": false,
+    "toolCalls": 14,
+    "tools": {
+      "Grep": 2,
+      "Read": 6,
+      "Bash": 6
+    },
+    "plugins": [
+      "ponytail",
+      "cc-plugin-agents-md",
+      "cc-plugin-telemetry",
+      "cc-plugin-privacy",
+      "cc-plugin-plugin-authoring",
+      "cc-plugin-verbs"
+    ],
+    "ponytailCommands": [
+      "ponytail:ponytail",
+      "ponytail:ponytail-audit",
+      "ponytail:ponytail-debt",
+      "ponytail:ponytail-gain",
+      "ponytail:ponytail-help",
+      "ponytail:ponytail-review"
+    ],
+    "ponytailInText": 0,
+    "hookEvents": [
+      {
+        "subtype": "hook_started",
+        "name": "SessionStart:startup"
+      },
+      {
+        "subtype": "hook_response",
+        "name": "SessionStart:startup"
+      }
+    ]
+  }
+}

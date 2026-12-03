@@ -1,0 +1,90 @@
+diff --git a/resources/views/components/modal.blade.php b/resources/views/components/modal.blade.php
+index c6b8e8b7..b5e6f1dd 100644
+--- a/resources/views/components/modal.blade.php
++++ b/resources/views/components/modal.blade.php
+@@ -1,5 +1,15 @@
+ @push('modals')
+-    <div class="modal" x-show="activeModal == '{{ $identifier }}'" x-cloak>
++    <div
++        class="modal"
++        role="dialog"
++        aria-modal="true"
++        aria-labelledby="{{ $identifier }}-title"
++        x-data="{ opener: null }"
++        x-show="activeModal == '{{ $identifier }}'"
++        {{-- Move focus into the dialog on open, and back to whatever opened it on close. --}}
++        x-effect="if (activeModal == '{{ $identifier }}') { opener = document.activeElement; $nextTick(() => $refs.cancel.focus()) } else if (opener) { opener.focus(); opener = null }"
++        x-cloak
++    >
+         <div class="modal-content" @click.outside="activeModal = false">
+             <x-forms.form :action="$action" :method="$method()">
+                 <div class="flex flex-col justify-between h-full">
+@@ -7,7 +17,7 @@
+                         <div class="modal-header">
+                             <button type="button" class="close" aria-hidden="true" @click.prevent="activeModal = false">&times;</button>
+ 
+-                            <h4 class="modal-title">{{ $title }}</h4>
++                            <h4 id="{{ $identifier }}-title" class="modal-title">{{ $title }}</h4>
+                         </div>
+ 
+                         <div class="modal-body">
+@@ -16,7 +26,7 @@
+                     </div>
+ 
+                     <div class="modal-footer">
+-                        <button type="button" class="text-gray-600 mr-4" @click.prevent="activeModal = false">Cancel</button>
++                        <button type="button" class="text-gray-600 mr-4" x-ref="cancel" @click.prevent="activeModal = false">Cancel</button>
+ 
+                         <button type="submit" class="button {{ $type === 'delete' ? 'button-danger' : 'button-primary' }}">{{ $submit ?? $title }}</button>
+                     </div>
+diff --git a/resources/views/users/settings/api_tokens.blade.php b/resources/views/users/settings/api_tokens.blade.php
+index 96263163..8221584a 100644
+--- a/resources/views/users/settings/api_tokens.blade.php
++++ b/resources/views/users/settings/api_tokens.blade.php
+@@ -26,13 +26,19 @@
+                             </time>
+                         </div>
+ 
+-                        <x-forms.form method="DELETE" :action="route('settings.api-tokens.delete')">
++                        <x-buttons.danger-button type="button" @click="activeModal = 'deleteToken-{{ $token->getKey() }}'">
++                            Delete Token
++                        </x-buttons.danger-button>
++
++                        <x-modal
++                            identifier="deleteToken-{{ $token->getKey() }}"
++                            :action="route('settings.api-tokens.delete')"
++                            title="Delete Token"
++                        >
+                             <input type="hidden" name="id" value="{{ $token->getKey() }}" />
+ 
+-                            <x-buttons.danger-button>
+-                                Delete Token
+-                            </x-buttons.danger-button>
+-                        </x-forms.form>
++                            <p>Are you sure you want to delete the "{{ $token->name }}" token? Anything using it will lose access.</p>
++                        </x-modal>
+                     </li>
+                 @endforeach
+             </ul>
+diff --git a/tests/Feature/SettingsTest.php b/tests/Feature/SettingsTest.php
+index fdb110f9..ef5b9b3a 100644
+--- a/tests/Feature/SettingsTest.php
++++ b/tests/Feature/SettingsTest.php
+@@ -414,6 +414,17 @@ test('users can delete API tokens', function () {
+     expect($user->refresh()->tokens)->toBeEmpty();
+ });
+ 
++test('deleting an API token asks for confirmation first', function () {
++    $user = $this->login();
++    $token = $user->createToken('My API Token');
++    $id = $token->accessToken->getKey();
++
++    $this->get('/settings')
++        ->assertSee("activeModal = 'deleteToken-{$id}'", false)
++        ->assertSee("aria-labelledby=\"deleteToken-{$id}-title\"", false)
++        ->assertSee('Are you sure you want to delete the "My API Token" token?', false);
++});
++
+ test('a user cannot delete another user\'s API token', function () {
+     $joe = UserFactory::new()->create();
+     $token = $joe->createToken('Joe\'s API Token');

@@ -1,0 +1,161 @@
+{
+  "id": "T5-sonnet-5-5-ponytail-1",
+  "task": "T5",
+  "model": "claude-sonnet-5-5",
+  "arm": "ponytail",
+  "rep": "1",
+  "dryRun": false,
+  "started": "2026-12-03T00:56:59.962Z",
+  "seconds": 371,
+  "exitCode": 0,
+  "stopReason": null,
+  "peakTreeMb": 608,
+  "baseline": "8a95a7a6b2ee592a3aea37f025a9f0bec4cd9488",
+  "claudeVersion": "2.1.334 (Claude Code)",
+  "ledgerWritten": true,
+  "gate": {
+    "pass": true,
+    "hidden": true,
+    "ui": true,
+    "suite": true,
+    "build": true
+  },
+  "lint": false,
+  "acceptance": [
+    {
+      "name": "T5: an edit keeps the old text, and a moderator can read it newest first",
+      "class": "Tests\\Acceptance\\T5AcceptanceTest",
+      "file": "tests/Acceptance/T5AcceptanceTest.php::T5: an edit keeps the old text, and a moderator can read it newest first",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T5: an admin can read the history too",
+      "class": "Tests\\Acceptance\\T5AcceptanceTest",
+      "file": "tests/Acceptance/T5AcceptanceTest.php::T5: an admin can read the history too",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T5: saving unchanged text adds no version",
+      "class": "Tests\\Acceptance\\T5AcceptanceTest",
+      "file": "tests/Acceptance/T5AcceptanceTest.php::T5: saving unchanged text adds no version",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T5: the author does not see the link and gets a 403",
+      "class": "Tests\\Acceptance\\T5AcceptanceTest",
+      "file": "tests/Acceptance/T5AcceptanceTest.php::T5: the author does not see the link and gets a 403",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T5: another user gets a 403",
+      "class": "Tests\\Acceptance\\T5AcceptanceTest",
+      "file": "tests/Acceptance/T5AcceptanceTest.php::T5: another user gets a 403",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T5: a guest cannot read the history",
+      "class": "Tests\\Acceptance\\T5AcceptanceTest",
+      "file": "tests/Acceptance/T5AcceptanceTest.php::T5: a guest cannot read the history",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    }
+  ],
+  "uiChecks": [],
+  "suite": {
+    "ran": 500,
+    "crashed": false,
+    "failures": [],
+    "agentTestFailures": []
+  },
+  "size": {
+    "linesAdded": 112,
+    "linesRemoved": 0,
+    "filesChanged": 10,
+    "newFiles": [
+      "app/Models/ReplyVersion.php",
+      "database/migrations/2026_12_03_000000_create_reply_versions_table.php",
+      "resources/views/forum/replies/history.blade.php"
+    ]
+  },
+  "newPackages": [],
+  "signals": {
+    "table": true,
+    "stores-version": true,
+    "authorization": true,
+    "route": true,
+    "view": true
+  },
+  "tempting": {
+    "newFiles": [],
+    "added": [],
+    "hit": false
+  },
+  "tests": {
+    "added": [],
+    "changedExisting": [
+      "tests/Feature/ReplyTest.php"
+    ]
+  },
+  "a11y": null,
+  "failed": [],
+  "transcript": {
+    "results": 2,
+    "turns": 27,
+    "durationMs": 286502,
+    "costUsd": 0.3354,
+    "inputTokens": 44,
+    "cacheCreationTokens": 36989,
+    "cacheReadTokens": 1088731,
+    "outputTokens": 7853,
+    "models": [
+      "claude-sonnet-5-5"
+    ],
+    "isError": false,
+    "toolCalls": 25,
+    "tools": {
+      "Grep": 1,
+      "Read": 7,
+      "Bash": 12,
+      "Monitor": 2,
+      "PowerShell": 3
+    },
+    "plugins": [
+      "ponytail",
+      "cc-plugin-agents-md",
+      "cc-plugin-telemetry",
+      "cc-plugin-privacy",
+      "cc-plugin-plugin-authoring",
+      "cc-plugin-verbs"
+    ],
+    "ponytailCommands": [
+      "ponytail:ponytail",
+      "ponytail:ponytail-audit",
+      "ponytail:ponytail-debt",
+      "ponytail:ponytail-gain",
+      "ponytail:ponytail-help",
+      "ponytail:ponytail-review"
+    ],
+    "ponytailInText": 0,
+    "hookEvents": [
+      {
+        "subtype": "hook_started",
+        "name": "SessionStart:startup"
+      },
+      {
+        "subtype": "hook_response",
+        "name": "SessionStart:startup"
+      }
+    ]
+  }
+}

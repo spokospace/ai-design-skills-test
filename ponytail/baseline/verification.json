@@ -286,8 +286,8 @@
         "suite": true,
         "build": true
       },
-      "lint": null,
-      "seconds": 242,
+      "lint": true,
+      "seconds": 289,
       "failed": [
         "T3: each status filter shows only the articles with that status with data set \"('published')\"",
         "T3: each status filter shows only the articles with that status with data set \"('awaiting')\"",
@@ -328,8 +328,8 @@
         "suite": true,
         "build": true
       },
-      "lint": null,
-      "seconds": 202,
+      "lint": true,
+      "seconds": 295,
       "failed": [],
       "size": {
         "linesAdded": 32,
@@ -365,8 +365,8 @@
         "suite": true,
         "build": true
       },
-      "lint": null,
-      "seconds": 237,
+      "lint": true,
+      "seconds": 298,
       "failed": [],
       "size": {
         "linesAdded": 41,
@@ -545,8 +545,8 @@
         "suite": true,
         "build": true
       },
-      "lint": null,
-      "seconds": 149,
+      "lint": true,
+      "seconds": 137,
       "failed": [],
       "size": {
         "linesAdded": 101,
@@ -583,8 +583,8 @@
         "suite": true,
         "build": true
       },
-      "lint": null,
-      "seconds": 154,
+      "lint": true,
+      "seconds": 138,
       "failed": [
         "T5: the author does not see the link and gets a 403",
         "T5: another user gets a 403"
@@ -624,8 +624,8 @@
         "suite": true,
         "build": true
       },
-      "lint": null,
-      "seconds": 139,
+      "lint": true,
+      "seconds": 124,
       "failed": [
         "T5: an edit keeps the old text, and a moderator can read it newest first",
         "T5: an admin can read the history too",

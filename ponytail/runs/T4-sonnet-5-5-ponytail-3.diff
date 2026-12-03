@@ -1,0 +1,106 @@
+diff --git a/app/Models/User.php b/app/Models/User.php
+index 4683cc60..c57bf961 100644
+--- a/app/Models/User.php
++++ b/app/Models/User.php
+@@ -19,6 +19,7 @@ use Illuminate\Database\Query\JoinClause;
+ use Illuminate\Foundation\Auth\User as Authenticatable;
+ use Illuminate\Notifications\Notifiable;
+ use Illuminate\Support\Facades\Auth;
++use Illuminate\Support\Facades\Cache;
+ use Illuminate\Support\Facades\Storage;
+ use Laravel\Sanctum\HasApiTokens;
+ use Laravel\Scout\Searchable;
+@@ -419,6 +420,24 @@ final class User extends Authenticatable implements FilamentUser, MustVerifyEmai
+         return $publishedTodayCount < 2;
+     }
+ 
++    public static function statisticsCacheKey(int $userId): string
++    {
++        return "user.{$userId}.statistics";
++    }
++
++    /**
++     * Profile counts, cached; forgotten by the model events in AppServiceProvider.
++     */
++    public function statistics(): array
++    {
++        return Cache::remember(self::statisticsCacheKey($this->id), now()->addDay(), fn () => [
++            'threads' => $this->countThreads(),
++            'replies' => $this->countReplies(),
++            'solutions' => $this->countSolutions(),
++            'articles' => $this->countArticles(),
++        ]);
++    }
++
+     public function countSolutions(): int
+     {
+         return $this->replyAble()->isSolution()->count();
+diff --git a/app/Providers/AppServiceProvider.php b/app/Providers/AppServiceProvider.php
+index 2689bfa2..9247cb32 100644
+--- a/app/Providers/AppServiceProvider.php
++++ b/app/Providers/AppServiceProvider.php
+@@ -88,6 +88,27 @@ class AppServiceProvider extends ServiceProvider
+     public function bootEvent(): void
+     {
+         User::observe(UserObserver::class);
++
++        // Keep the cached profile statistics (User::statistics()) correct.
++        $forget = function (...$userIds) {
++            foreach (array_filter($userIds) as $id) {
++                Cache::forget(User::statisticsCacheKey($id));
++            }
++        };
++
++        foreach ([Thread::class, Reply::class, Article::class] as $model) {
++            foreach (['saved', 'deleted'] as $event) {
++                $model::$event(fn ($m) => $forget($m->author_id));
++            }
++        }
++
++        // A solution counts for the author of the marked reply (old and new).
++        foreach (['saved', 'deleted'] as $event) {
++            Thread::$event(fn (Thread $thread) => $forget(
++                ...Reply::whereIn('id', array_filter([$thread->solution_reply_id, $thread->getOriginal('solution_reply_id')]))
++                    ->pluck('author_id')->all()
++            ));
++        }
+     }
+ 
+     public function bootRoute(): void
+diff --git a/resources/views/users/profile.blade.php b/resources/views/users/profile.blade.php
+index e0320ed4..f67597db 100644
+--- a/resources/views/users/profile.blade.php
++++ b/resources/views/users/profile.blade.php
+@@ -133,28 +133,28 @@
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-gray-100">
+                             <span>Threads</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countThreads()) }}
++                                {{ number_format($user->statistics()['threads']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-white lg:bg-gray-100">
+                             <span>Replies</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countReplies()) }}
++                                {{ number_format($user->statistics()['replies']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-gray-100 lg:bg-white">
+                             <span>Solutions</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countSolutions()) }}
++                                {{ number_format($user->statistics()['solutions']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5">
+                             <span>Articles</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countArticles()) }}
++                                {{ number_format($user->statistics()['articles']) }}
+                             </span>
+                         </div>
+                     </div>

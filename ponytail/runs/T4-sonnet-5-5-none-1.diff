@@ -1,0 +1,207 @@
+diff --git a/app/Concerns/HasAuthor.php b/app/Concerns/HasAuthor.php
+index 2aad6a36..620b575a 100644
+--- a/app/Concerns/HasAuthor.php
++++ b/app/Concerns/HasAuthor.php
+@@ -4,9 +4,25 @@ namespace App\Concerns;
+ 
+ use App\Models\User;
+ use Illuminate\Database\Eloquent\Relations\BelongsTo;
++use Illuminate\Database\Eloquent\SoftDeletes;
+ 
+ trait HasAuthor
+ {
++    /**
++     * Threads, replies and articles feed the author's profile statistics.
++     */
++    public static function bootHasAuthor(): void
++    {
++        $flush = fn ($model) => User::forgetStatistics($model->author_id);
++
++        static::saved($flush);
++        static::deleted($flush);
++
++        if (in_array(SoftDeletes::class, class_uses_recursive(static::class))) {
++            static::restored($flush);
++        }
++    }
++
+     public function author(): User
+     {
+         return $this->authorRelation;
+diff --git a/app/Concerns/ReceivesReplies.php b/app/Concerns/ReceivesReplies.php
+index 9966bc31..3a452a40 100644
+--- a/app/Concerns/ReceivesReplies.php
++++ b/app/Concerns/ReceivesReplies.php
+@@ -82,6 +82,9 @@ trait ReceivesReplies
+     public static function bootReceivesReplies(): void
+     {
+         static::deleting(function ($replyable) {
++            // The bulk delete below fires no model events, so flush the reply authors' statistics here.
++            User::forgetStatistics($replyable->repliesRelation()->withTrashed()->pluck('author_id'));
++
+             $replyable->repliesRelation()->forceDelete();
+         });
+     }
+diff --git a/app/Models/Thread.php b/app/Models/Thread.php
+index ce8a4f4a..1db5d5ea 100644
+--- a/app/Models/Thread.php
++++ b/app/Models/Thread.php
+@@ -94,6 +94,19 @@ final class Thread extends Model implements Feedable, MentionAble, ReplyAble, Sp
+         ];
+     }
+ 
++    protected static function booted(): void
++    {
++        // Solutions count towards the reply author, not the thread author.
++        static::saved(function (self $thread) {
++            if ($thread->wasChanged('solution_reply_id')) {
++                User::forgetStatistics(Reply::withTrashed()->whereKey([
++                    $thread->getOriginal('solution_reply_id'),
++                    $thread->solution_reply_id,
++                ])->pluck('author_id'));
++            }
++        });
++    }
++
+     public function id(): int
+     {
+         return $this->id;
+diff --git a/app/Models/User.php b/app/Models/User.php
+index 4683cc60..b2708d1e 100644
+--- a/app/Models/User.php
++++ b/app/Models/User.php
+@@ -19,6 +19,7 @@ use Illuminate\Database\Query\JoinClause;
+ use Illuminate\Foundation\Auth\User as Authenticatable;
+ use Illuminate\Notifications\Notifiable;
+ use Illuminate\Support\Facades\Auth;
++use Illuminate\Support\Facades\Cache;
+ use Illuminate\Support\Facades\Storage;
+ use Laravel\Sanctum\HasApiTokens;
+ use Laravel\Scout\Searchable;
+@@ -419,6 +420,40 @@ final class User extends Authenticatable implements FilamentUser, MustVerifyEmai
+         return $publishedTodayCount < 2;
+     }
+ 
++    /**
++     * Cached counts for the profile Statistics box.
++     *
++     * @return array{threads: int, replies: int, solutions: int, articles: int}
++     */
++    public function statistics(): array
++    {
++        return Cache::remember(
++            self::statisticsCacheKey($this->id),
++            config('lio.profile_statistics_ttl'),
++            fn () => [
++                'threads' => $this->countThreads(),
++                'replies' => $this->countReplies(),
++                'solutions' => $this->countSolutions(),
++                'articles' => $this->countArticles(),
++            ],
++        );
++    }
++
++    /**
++     * @param  int|iterable<int>|null  $userIds
++     */
++    public static function forgetStatistics($userIds): void
++    {
++        foreach (collect($userIds)->filter()->unique() as $id) {
++            Cache::forget(self::statisticsCacheKey($id));
++        }
++    }
++
++    private static function statisticsCacheKey(int $id): string
++    {
++        return "user.{$id}.statistics";
++    }
++
+     public function countSolutions(): int
+     {
+         return $this->replyAble()->isSolution()->count();
+diff --git a/config/lio.php b/config/lio.php
+index d6e0949a..0fa1743a 100644
+--- a/config/lio.php
++++ b/config/lio.php
+@@ -14,6 +14,9 @@ return [
+         ],
+     ],
+ 
++    // Seconds to cache the profile page statistics. They are also flushed on every relevant change.
++    'profile_statistics_ttl' => 3600,
++
+     'moderation' => [
+         'provider' => env('AI_MODERATION_PROVIDER', 'openai'),
+         'model' => env('AI_MODERATION_MODEL') ?: null,
+diff --git a/resources/views/users/profile.blade.php b/resources/views/users/profile.blade.php
+index e0320ed4..f67597db 100644
+--- a/resources/views/users/profile.blade.php
++++ b/resources/views/users/profile.blade.php
+@@ -133,28 +133,28 @@
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-gray-100">
+                             <span>Threads</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countThreads()) }}
++                                {{ number_format($user->statistics()['threads']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-white lg:bg-gray-100">
+                             <span>Replies</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countReplies()) }}
++                                {{ number_format($user->statistics()['replies']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-gray-100 lg:bg-white">
+                             <span>Solutions</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countSolutions()) }}
++                                {{ number_format($user->statistics()['solutions']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5">
+                             <span>Articles</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countArticles()) }}
++                                {{ number_format($user->statistics()['articles']) }}
+                             </span>
+                         </div>
+                     </div>
+diff --git a/tests/Integration/Models/UserTest.php b/tests/Integration/Models/UserTest.php
+index eba99069..ea912201 100644
+--- a/tests/Integration/Models/UserTest.php
++++ b/tests/Integration/Models/UserTest.php
+@@ -30,6 +30,30 @@ it('can return the amount of solutions that were given', function () {
+     expect($user->countSolutions())->toEqual(2);
+ });
+ 
++it('caches profile statistics and refreshes them when they change', function () {
++    $user = User::factory()->create();
++    expect($user->statistics())->toBe(['threads' => 0, 'replies' => 0, 'solutions' => 0, 'articles' => 0]);
++
++    $thread = Thread::factory()->create(['author_id' => $user->id()]);
++    $reply = Reply::factory()->create(['replyable_id' => $thread->id(), 'author_id' => $user->id()]);
++    expect($user->statistics())->toBe(['threads' => 1, 'replies' => 1, 'solutions' => 0, 'articles' => 0]);
++
++    $thread->markSolution($reply, $user);
++    expect($user->statistics()['solutions'])->toBe(1);
++
++    $thread->unmarkSolution();
++    expect($user->statistics()['solutions'])->toBe(0);
++
++    $article = Article::factory()->unapproved()->create(['author_id' => $user->id()]);
++    expect($user->statistics()['articles'])->toBe(0);
++
++    $article->update(['approved_at' => now()]);
++    expect($user->statistics()['articles'])->toBe(1);
++
++    $thread->delete();
++    expect($user->statistics())->toBe(['threads' => 0, 'replies' => 0, 'solutions' => 0, 'articles' => 1]);
++});
++
+ it('can determine if a given user is the logged in user', function () {
+     $user = $this->login();
+ 

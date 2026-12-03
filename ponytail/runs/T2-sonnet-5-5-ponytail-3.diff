@@ -1,0 +1,41 @@
+diff --git a/resources/views/components/modal.blade.php b/resources/views/components/modal.blade.php
+index c6b8e8b7..48cbec97 100644
+--- a/resources/views/components/modal.blade.php
++++ b/resources/views/components/modal.blade.php
+@@ -1,6 +1,6 @@
+ @push('modals')
+     <div class="modal" x-show="activeModal == '{{ $identifier }}'" x-cloak>
+-        <div class="modal-content" @click.outside="activeModal = false">
++        <div class="modal-content" role="dialog" aria-modal="true" aria-label="{{ $title }}" x-trap="activeModal == '{{ $identifier }}'" @click.outside="activeModal = false">
+             <x-forms.form :action="$action" :method="$method()">
+                 <div class="flex flex-col justify-between h-full">
+                     <div class="overflow-auto">
+diff --git a/resources/views/users/settings/api_tokens.blade.php b/resources/views/users/settings/api_tokens.blade.php
+index 96263163..f630058a 100644
+--- a/resources/views/users/settings/api_tokens.blade.php
++++ b/resources/views/users/settings/api_tokens.blade.php
+@@ -26,13 +26,19 @@
+                             </time>
+                         </div>
+ 
+-                        <x-forms.form method="DELETE" :action="route('settings.api-tokens.delete')">
++                        <x-buttons.danger-button type="button" @click="activeModal = 'deleteToken-{{ $token->getKey() }}'">
++                            Delete Token
++                        </x-buttons.danger-button>
++
++                        <x-modal
++                            identifier="deleteToken-{{ $token->getKey() }}"
++                            title="Delete Token"
++                            :action="route('settings.api-tokens.delete')"
++                        >
+                             <input type="hidden" name="id" value="{{ $token->getKey() }}" />
+ 
+-                            <x-buttons.danger-button>
+-                                Delete Token
+-                            </x-buttons.danger-button>
+-                        </x-forms.form>
++                            Are you sure you want to delete the "{{ $token->name }}" token? This cannot be undone.
++                        </x-modal>
+                     </li>
+                 @endforeach
+             </ul>

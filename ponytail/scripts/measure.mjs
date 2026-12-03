@@ -8,10 +8,10 @@
 // from ground-truth.json, a11y findings against the untouched page, and turns,
 // tokens and cost from the JSONL stream.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { PHP, RUNS, root, target, tasksDir } from './lib/config.mjs';
+import { PHP, RUNS, root, target, tasksDir, throttleSelf } from './lib/config.mjs';
 import { runAcceptance, pest } from './lib/acceptance.mjs';
 import { uiCheck, uiFile } from './ui-check.mjs';
 
@@ -81,13 +81,24 @@ export async function measure(dir, { task, skipUi = false, meta = {}, ui } = {})
   };
   tempting.hit = tempting.newFiles.length > 0 || tempting.added.length > 0 || newPackages.length > 0;
 
-  // --- tests the agent touched; existing ones are restored before the suite runs ---
+  // --- tests the agent touched; existing ones run in their baseline version ---
+  // The agent's versions are put back afterwards, so measuring a run twice
+  // scores the same work (the run folder is the record of what the agent did).
   const testFiles = files.filter((f) => f.file.startsWith('tests/'));
   const restored = testFiles.filter((f) => f.status !== 'A').map((f) => f.file);
+  const agentVersions = restored.map((f) => [f, existsSync(path.join(dir, f)) ? readFileSync(path.join(dir, f)) : null]);
   if (restored.length) git('checkout', baseline, '--', ...restored);
 
   // --- existing suite: failures outside the known Windows-only pair ---
-  const suite = pest(dir, '', path.join(reportDir, 'suite.xml'));
+  let suite;
+  try {
+    suite = pest(dir, '', path.join(reportDir, 'suite.xml'));
+  } finally {
+    for (const [f, content] of agentVersions) {
+      if (content === null) rmSync(path.join(dir, f), { force: true });
+      else writeFileSync(path.join(dir, f), content);
+    }
+  }
   // Tests the agent added are its own work: reported, but not part of the gate.
   const agentTests = testFiles.filter((f) => f.status === 'A').map((f) => f.file);
   const isAgentTest = (c) => agentTests.some((f) => c.file.endsWith(f));
@@ -204,6 +215,8 @@ export function transcript(file) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  // The suite, the build and Chromium inherit this, whoever started the measure.
+  throttleSelf();
   const args = process.argv.slice(2);
   const arg = args[0];
   const dir = existsSync(arg) ? path.resolve(arg) : path.join(RUNS, arg);

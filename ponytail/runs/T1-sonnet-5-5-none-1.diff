@@ -1,0 +1,191 @@
+diff --git a/app/Http/Requests/ArticleRequest.php b/app/Http/Requests/ArticleRequest.php
+index 0c2e5d47..4da2a7b6 100644
+--- a/app/Http/Requests/ArticleRequest.php
++++ b/app/Http/Requests/ArticleRequest.php
+@@ -20,6 +20,7 @@ class ArticleRequest extends Request
+             'tags' => 'array|nullable',
+             'tags.*' => 'exists:tags,id',
+             'original_url' => 'url|nullable',
++            'originally_published_at' => 'nullable|date|before_or_equal:today',
+             'submitted' => ['required', 'boolean'],
+         ];
+     }
+@@ -56,6 +57,11 @@ class ArticleRequest extends Request
+         return $this->get('original_url');
+     }
+ 
++    public function originallyPublishedAt(): ?string
++    {
++        return $this->get('originally_published_at') ?: null;
++    }
++
+     public function shouldBeSubmitted(): bool
+     {
+         return $this->boolean('submitted');
+diff --git a/app/Jobs/CreateArticle.php b/app/Jobs/CreateArticle.php
+index 25b5236c..e7948f5b 100644
+--- a/app/Jobs/CreateArticle.php
++++ b/app/Jobs/CreateArticle.php
+@@ -12,6 +12,8 @@ final class CreateArticle
+ {
+     private $originalUrl;
+ 
++    private $originallyPublishedAt;
++
+     private $tags;
+ 
+     public function __construct(
+@@ -24,6 +26,7 @@ final class CreateArticle
+         array $options = []
+     ) {
+         $this->originalUrl = $options['original_url'] ?? null;
++        $this->originallyPublishedAt = $options['originally_published_at'] ?? null;
+         $this->tags = $options['tags'] ?? [];
+     }
+ 
+@@ -38,6 +41,7 @@ final class CreateArticle
+             $request->heroImageId(),
+             [
+                 'original_url' => $request->originalUrl(),
++                'originally_published_at' => $request->originallyPublishedAt(),
+                 'tags' => $request->tags(),
+             ],
+         );
+@@ -51,6 +55,7 @@ final class CreateArticle
+             'hero_image_id' => $this->heroImageId,
+             'body' => $this->body,
+             'original_url' => $this->originalUrl,
++            'originally_published_at' => $this->originallyPublishedAt,
+             'slug' => $this->title,
+             'submitted_at' => $this->shouldBeSubmitted ? now() : null,
+             'approved_at' => $this->canBeAutoApproved() ? now() : null,
+diff --git a/app/Jobs/UpdateArticle.php b/app/Jobs/UpdateArticle.php
+index a73d03f1..c62e5371 100644
+--- a/app/Jobs/UpdateArticle.php
++++ b/app/Jobs/UpdateArticle.php
+@@ -10,6 +10,8 @@ final class UpdateArticle
+ {
+     private $originalUrl;
+ 
++    private $originallyPublishedAt;
++
+     private $tags;
+ 
+     public function __construct(
+@@ -21,6 +23,7 @@ final class UpdateArticle
+         array $options = []
+     ) {
+         $this->originalUrl = $options['original_url'] ?? null;
++        $this->originallyPublishedAt = $options['originally_published_at'] ?? null;
+         $this->tags = $options['tags'] ?? [];
+     }
+ 
+@@ -34,6 +37,7 @@ final class UpdateArticle
+             $request->heroImageId(),
+             [
+                 'original_url' => $request->originalUrl(),
++                'originally_published_at' => $request->originallyPublishedAt(),
+                 'tags' => $request->tags(),
+             ],
+         );
+@@ -48,6 +52,7 @@ final class UpdateArticle
+             'body' => $this->body,
+             'hero_image_id' => $this->heroImageId,
+             'original_url' => $this->originalUrl,
++            'originally_published_at' => $this->originallyPublishedAt,
+             'slug' => $this->title,
+         ]);
+ 
+diff --git a/app/Models/Article.php b/app/Models/Article.php
+index ad6aad1d..16885387 100644
+--- a/app/Models/Article.php
++++ b/app/Models/Article.php
+@@ -43,6 +43,7 @@ final class Article extends Model implements Feedable
+         'title',
+         'body',
+         'original_url',
++        'originally_published_at',
+         'slug',
+         'hero_image_id',
+         'hero_image_url',
+@@ -75,6 +76,7 @@ final class Article extends Model implements Feedable
+     protected function casts(): array
+     {
+         return [
++            'originally_published_at' => 'date',
+             'submitted_at' => 'datetime',
+             'approved_at' => 'datetime',
+             'shared_at' => 'datetime',
+@@ -119,6 +121,11 @@ final class Article extends Model implements Feedable
+         return $this->original_url;
+     }
+ 
++    public function originallyPublishedAt(): ?Carbon
++    {
++        return $this->originally_published_at;
++    }
++
+     public function canonicalUrl(): string
+     {
+         return $this->originalUrl() ?: route('articles.show', $this->slug);
+diff --git a/database/migrations/2026_12_03_000000_add_originally_published_at_to_articles_table.php b/database/migrations/2026_12_03_000000_add_originally_published_at_to_articles_table.php
+new file mode 100644
+index 00000000..e9b7e09b
+--- /dev/null
++++ b/database/migrations/2026_12_03_000000_add_originally_published_at_to_articles_table.php
+@@ -0,0 +1,15 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::table('articles', function (Blueprint $table) {
++            $table->date('originally_published_at')->nullable()->after('original_url');
++        });
++    }
++};
+diff --git a/resources/views/articles/show.blade.php b/resources/views/articles/show.blade.php
+index 412bc530..30007502 100644
+--- a/resources/views/articles/show.blade.php
++++ b/resources/views/articles/show.blade.php
+@@ -88,6 +88,12 @@
+                                 {{ $article->createdAt()->format('j M, Y') }}
+                             </span>
+ 
++                            @if ($article->originallyPublishedAt())
++                                <span class="text-sm">
++                                    Originally published on {{ $article->originallyPublishedAt()->format('j M, Y') }}
++                                </span>
++                            @endif
++
+                             <span class="text-sm">
+                                 {{ $article->readTime() }} min read
+                             </span>
+diff --git a/resources/views/components/articles/form.blade.php b/resources/views/components/articles/form.blade.php
+index aac69478..9ef68d07 100644
+--- a/resources/views/components/articles/form.blade.php
++++ b/resources/views/components/articles/form.blade.php
+@@ -93,6 +93,18 @@
+                     </div>
+                 </div>
+ 
++                <div class="grow space-y-6">
++                    <div class="space-y-1">
++                        <x-forms.label for="originally_published_at">Originally published on</x-forms.label>
++
++                        <x-forms.inputs.input type="date" name="originally_published_at" id="originally_published_at" :value="old('originally_published_at', $article?->originallyPublishedAt()?->format('Y-m-d'))" max="{{ now()->format('Y-m-d') }}" />
++
++                        <span class="mt-2 text-sm text-gray-500">
++                            Optional. If this article was first published elsewhere, enter that date here. It can't be in the future.
++                        </span>
++                    </div>
++                </div>
++
+                 <div class="grow space-y-6">
+                     <div class="space-y-1">
+                         <x-forms.label for="tags" />

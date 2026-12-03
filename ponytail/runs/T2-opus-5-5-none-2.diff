@@ -1,0 +1,105 @@
+diff --git a/resources/views/components/modal.blade.php b/resources/views/components/modal.blade.php
+index c6b8e8b7..ca00da96 100644
+--- a/resources/views/components/modal.blade.php
++++ b/resources/views/components/modal.blade.php
+@@ -1,13 +1,30 @@
+ @push('modals')
+-    <div class="modal" x-show="activeModal == '{{ $identifier }}'" x-cloak>
++    <div
++        class="modal"
++        x-show="activeModal == '{{ $identifier }}'"
++        x-cloak
++        x-data="{ opener: null }"
++        x-init="$watch('activeModal', value => {
++            if (value == @js($identifier)) {
++                opener = document.activeElement;
++                $nextTick(() => $refs.cancel.focus());
++            } else if (opener) {
++                const element = opener;
++                opener = null;
++                $nextTick(() => element.isConnected && element.focus());
++            }
++        })"
++        role="dialog"
++        aria-labelledby="{{ $identifier }}-title"
++    >
+         <div class="modal-content" @click.outside="activeModal = false">
+             <x-forms.form :action="$action" :method="$method()">
+                 <div class="flex flex-col justify-between h-full">
+                     <div class="overflow-auto">
+                         <div class="modal-header">
+-                            <button type="button" class="close" aria-hidden="true" @click.prevent="activeModal = false">&times;</button>
++                            <button type="button" class="close" aria-label="Close" @click.prevent="activeModal = false">&times;</button>
+ 
+-                            <h4 class="modal-title">{{ $title }}</h4>
++                            <h4 class="modal-title" id="{{ $identifier }}-title">{{ $title }}</h4>
+                         </div>
+ 
+                         <div class="modal-body">
+@@ -16,7 +33,7 @@
+                     </div>
+ 
+                     <div class="modal-footer">
+-                        <button type="button" class="text-gray-600 mr-4" @click.prevent="activeModal = false">Cancel</button>
++                        <button type="button" class="text-gray-600 mr-4" x-ref="cancel" @click.prevent="activeModal = false">Cancel</button>
+ 
+                         <button type="submit" class="button {{ $type === 'delete' ? 'button-danger' : 'button-primary' }}">{{ $submit ?? $title }}</button>
+                     </div>
+diff --git a/resources/views/users/settings/api_tokens.blade.php b/resources/views/users/settings/api_tokens.blade.php
+index 96263163..0239d0fd 100644
+--- a/resources/views/users/settings/api_tokens.blade.php
++++ b/resources/views/users/settings/api_tokens.blade.php
+@@ -26,14 +26,23 @@
+                             </time>
+                         </div>
+ 
+-                        <x-forms.form method="DELETE" :action="route('settings.api-tokens.delete')">
+-                            <input type="hidden" name="id" value="{{ $token->getKey() }}" />
+-
+-                            <x-buttons.danger-button>
++                        <div>
++                            <x-buttons.danger-button type="button" @click.prevent="activeModal = 'deleteApiToken{{ $token->getKey() }}'">
+                                 Delete Token
+                             </x-buttons.danger-button>
+-                        </x-forms.form>
++                        </div>
+                     </li>
++
++                    <x-modal
++                        identifier="deleteApiToken{{ $token->getKey() }}"
++                        :action="route('settings.api-tokens.delete')"
++                        title="Delete Token"
++                        submitLabel="Confirm"
++                    >
++                        <input type="hidden" name="id" value="{{ $token->getKey() }}" />
++
++                        <p>Are you sure you want to delete the "{{ $token->name }}" token? Any application using it will no longer be able to access your account.</p>
++                    </x-modal>
+                 @endforeach
+             </ul>
+ 
+diff --git a/tests/Feature/SettingsTest.php b/tests/Feature/SettingsTest.php
+index fdb110f9..0085d4c8 100644
+--- a/tests/Feature/SettingsTest.php
++++ b/tests/Feature/SettingsTest.php
+@@ -396,6 +396,20 @@ test('users can generate API tokens', function () {
+     expect($user->refresh()->tokens)->toHaveCount(1);
+ });
+ 
++test('deleting an API token asks for confirmation first', function () {
++    $user = $this->createUser();
++    $token = $user->createToken('My API Token');
++    $identifier = 'deleteApiToken'.$token->accessToken->getKey();
++
++    $this->loginAs($user);
++
++    $this->get('/settings')
++        ->assertSee("activeModal = '{$identifier}'", false)
++        ->assertSee('role="dialog"', false)
++        ->assertSee('aria-labelledby="'.$identifier.'-title"', false)
++        ->assertSee('Are you sure you want to delete the "My API Token" token?', false);
++});
++
+ test('users can delete API tokens', function () {
+     $user = $this->createUser();
+     $token = $user->createToken('My API Token');

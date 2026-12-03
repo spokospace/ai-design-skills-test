@@ -1,0 +1,184 @@
+diff --git a/app/Models/Article.php b/app/Models/Article.php
+index ad6aad1d..08d184f8 100644
+--- a/app/Models/Article.php
++++ b/app/Models/Article.php
+@@ -370,4 +370,12 @@ final class Article extends Model implements Feedable
+             ->link(route('articles.show', $this->slug()))
+             ->authorName($this->author()->name());
+     }
++
++    protected static function booted(): void
++    {
++        $forget = fn (self $model) => User::forgetStatistics($model->author_id);
++
++        static::saved($forget);
++        static::deleted($forget);
++    }
+ }
+diff --git a/app/Models/Reply.php b/app/Models/Reply.php
+index 7ee52942..56589374 100644
+--- a/app/Models/Reply.php
++++ b/app/Models/Reply.php
+@@ -160,4 +160,13 @@ final class Reply extends Model implements MentionAble, Spam
+     {
+         return $builder->has('solutionTo');
+     }
++
++    protected static function booted(): void
++    {
++        $forget = fn (self $model) => User::forgetStatistics($model->author_id);
++
++        static::saved($forget);
++        static::deleted($forget);
++        static::restored($forget);
++    }
+ }
+diff --git a/app/Models/Thread.php b/app/Models/Thread.php
+index ce8a4f4a..4c60e5a1 100644
+--- a/app/Models/Thread.php
++++ b/app/Models/Thread.php
+@@ -377,4 +377,25 @@ final class Thread extends Model implements Feedable, MentionAble, ReplyAble, Sp
+             ->prepend($this->author())
+             ->unique();
+     }
++
++    protected static function booted(): void
++    {
++        $forget = fn (self $model) => User::forgetStatistics($model->author_id);
++
++        static::saved($forget);
++        static::deleted($forget);
++
++        // Marking or unmarking a solution changes the statistics of the reply's author.
++        static::saved(function (self $thread) {
++            if (! $thread->wasChanged('solution_reply_id')) {
++                return;
++            }
++
++            $replyIds = array_filter([$thread->solution_reply_id, $thread->getOriginal('solution_reply_id')]);
++
++            foreach (Reply::withTrashed()->whereIn('id', $replyIds)->pluck('author_id') as $authorId) {
++                User::forgetStatistics($authorId);
++            }
++        });
++    }
+ }
+diff --git a/app/Models/User.php b/app/Models/User.php
+index 4683cc60..bed84a4c 100644
+--- a/app/Models/User.php
++++ b/app/Models/User.php
+@@ -19,6 +19,7 @@ use Illuminate\Database\Query\JoinClause;
+ use Illuminate\Foundation\Auth\User as Authenticatable;
+ use Illuminate\Notifications\Notifiable;
+ use Illuminate\Support\Facades\Auth;
++use Illuminate\Support\Facades\Cache;
+ use Illuminate\Support\Facades\Storage;
+ use Laravel\Sanctum\HasApiTokens;
+ use Laravel\Scout\Searchable;
+@@ -281,6 +282,33 @@ final class User extends Authenticatable implements FilamentUser, MustVerifyEmai
+         return $this->hasMany(Thread::class, 'author_id');
+     }
+ 
++    /**
++     * Cached profile statistics. Cleared by model events on Thread, Reply and Article.
++     *
++     * @return array{threads: int, replies: int, solutions: int, articles: int}
++     */
++    public function statistics(): array
++    {
++        return Cache::rememberForever(self::statisticsCacheKey($this->id), fn () => [
++            'threads' => $this->countThreads(),
++            'replies' => $this->countReplies(),
++            'solutions' => $this->countSolutions(),
++            'articles' => $this->countArticles(),
++        ]);
++    }
++
++    public static function statisticsCacheKey(int $userId): string
++    {
++        return "user.{$userId}.statistics";
++    }
++
++    public static function forgetStatistics(?int $userId): void
++    {
++        if ($userId) {
++            Cache::forget(self::statisticsCacheKey($userId));
++        }
++    }
++
+     public function countThreads(): int
+     {
+         return $this->threadsRelation()->count();
+diff --git a/resources/views/users/profile.blade.php b/resources/views/users/profile.blade.php
+index e0320ed4..0122982a 100644
+--- a/resources/views/users/profile.blade.php
++++ b/resources/views/users/profile.blade.php
+@@ -129,32 +129,33 @@
+                         Statistics
+                     </h2>
+ 
++                    @php($statistics = $user->statistics())
+                     <div class="mt-4 grid grid-cols-1 lg:grid-cols-2">
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-gray-100">
+                             <span>Threads</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countThreads()) }}
++                                {{ number_format($statistics['threads']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-white lg:bg-gray-100">
+                             <span>Replies</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countReplies()) }}
++                                {{ number_format($statistics['replies']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-gray-100 lg:bg-white">
+                             <span>Solutions</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countSolutions()) }}
++                                {{ number_format($statistics['solutions']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5">
+                             <span>Articles</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countArticles()) }}
++                                {{ number_format($statistics['articles']) }}
+                             </span>
+                         </div>
+                     </div>
+diff --git a/tests/Feature/ProfileTest.php b/tests/Feature/ProfileTest.php
+index 1bb4002e..0c6444a9 100644
+--- a/tests/Feature/ProfileTest.php
++++ b/tests/Feature/ProfileTest.php
+@@ -72,3 +72,26 @@ test('admin buttons are shown to admin users', function () {
+     $this->get('/user/janedoe')
+         ->assertSee('Ban User');
+ });
++
++test('profile statistics are cached and refreshed when content changes', function () {
++    $user = $this->createUser();
++
++    expect($user->statistics())->toBe(['threads' => 0, 'replies' => 0, 'solutions' => 0, 'articles' => 0]);
++
++    $thread = \App\Models\Thread::factory()->create(['author_id' => $user->id]);
++    expect($user->statistics()['threads'])->toBe(1);
++
++    $reply = \App\Models\Reply::factory()->create(['author_id' => $user->id]);
++    expect($user->statistics()['replies'])->toBe(1);
++
++    $thread = \App\Models\Thread::factory()->create();
++    $reply = \App\Models\Reply::factory()->create(['author_id' => $user->id, 'replyable_id' => $thread->id, 'replyable_type' => 'threads']);
++    expect($user->statistics()['solutions'])->toBe(0);
++    $thread->markSolution($reply, $thread->author());
++    expect($user->statistics()['solutions'])->toBe(1);
++
++    $article = \App\Models\Article::factory()->create(['author_id' => $user->id, 'approved_at' => null]);
++    expect($user->statistics()['articles'])->toBe(0);
++    $article->update(['approved_at' => now()]);
++    expect($user->statistics()['articles'])->toBe(1);
++});

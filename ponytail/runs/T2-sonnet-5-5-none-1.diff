@@ -1,0 +1,45 @@
+diff --git a/resources/views/users/settings/api_tokens.blade.php b/resources/views/users/settings/api_tokens.blade.php
+index 96263163..7c397f20 100644
+--- a/resources/views/users/settings/api_tokens.blade.php
++++ b/resources/views/users/settings/api_tokens.blade.php
+@@ -26,12 +26,38 @@
+                             </time>
+                         </div>
+ 
+-                        <x-forms.form method="DELETE" :action="route('settings.api-tokens.delete')">
++                        <x-forms.form method="DELETE" :action="route('settings.api-tokens.delete')" x-data="{}">
+                             <input type="hidden" name="id" value="{{ $token->getKey() }}" />
+ 
+-                            <x-buttons.danger-button>
++                            <x-buttons.danger-button type="button" x-ref="trigger" @click="$refs.dialog.showModal()">
+                                 Delete Token
+                             </x-buttons.danger-button>
++
++                            {{-- Native modal dialog: moves focus in, closes on Escape and returns focus to the opener. --}}
++                            <dialog
++                                x-ref="dialog"
++                                aria-labelledby="delete_token_title_{{ $token->getKey() }}"
++                                class="rounded-md shadow-lg p-6 max-w-md w-full backdrop:bg-gray-900/50"
++                                @close="$refs.trigger.focus()"
++                            >
++                                <h3 id="delete_token_title_{{ $token->getKey() }}" class="text-lg font-medium text-gray-900">
++                                    Delete token?
++                                </h3>
++
++                                <p class="mt-2 text-sm text-gray-500">
++                                    The "{{ $token->name }}" token will be permanently deleted and anything using it will stop working.
++                                </p>
++
++                                <div class="mt-6 flex justify-end space-x-3">
++                                    <button type="button" autofocus class="text-gray-600 px-4 py-2" @click="$refs.dialog.close()">
++                                        Cancel
++                                    </button>
++
++                                    <x-buttons.danger-button type="submit">
++                                        Delete Token
++                                    </x-buttons.danger-button>
++                                </div>
++                            </dialog>
+                         </x-forms.form>
+                     </li>
+                 @endforeach

@@ -1,0 +1,63 @@
+diff --git a/resources/views/components/modal.blade.php b/resources/views/components/modal.blade.php
+index c6b8e8b7..e654554d 100644
+--- a/resources/views/components/modal.blade.php
++++ b/resources/views/components/modal.blade.php
+@@ -1,6 +1,18 @@
+ @push('modals')
+-    <div class="modal" x-show="activeModal == '{{ $identifier }}'" x-cloak>
+-        <div class="modal-content" @click.outside="activeModal = false">
++    {{-- Move focus into the dialog on open and back to the opener on close (Escape is handled on <body>). --}}
++    <div class="modal" x-show="activeModal == '{{ $identifier }}'" x-cloak
++        x-data="{ opener: null }"
++        x-init="$watch('activeModal', value => {
++            if (value == '{{ $identifier }}') {
++                opener = document.activeElement;
++                $nextTick(() => $refs.cancel.focus());
++            } else if (opener) {
++                opener.focus();
++                opener = null;
++            }
++        })"
++    >
++        <div class="modal-content" role="dialog" aria-modal="true" aria-label="{{ $title }}" @click.outside="activeModal = false">
+             <x-forms.form :action="$action" :method="$method()">
+                 <div class="flex flex-col justify-between h-full">
+                     <div class="overflow-auto">
+@@ -16,7 +28,7 @@
+                     </div>
+ 
+                     <div class="modal-footer">
+-                        <button type="button" class="text-gray-600 mr-4" @click.prevent="activeModal = false">Cancel</button>
++                        <button type="button" x-ref="cancel" class="text-gray-600 mr-4" @click.prevent="activeModal = false">Cancel</button>
+ 
+                         <button type="submit" class="button {{ $type === 'delete' ? 'button-danger' : 'button-primary' }}">{{ $submit ?? $title }}</button>
+                     </div>
+diff --git a/resources/views/users/settings/api_tokens.blade.php b/resources/views/users/settings/api_tokens.blade.php
+index 96263163..1637c1b4 100644
+--- a/resources/views/users/settings/api_tokens.blade.php
++++ b/resources/views/users/settings/api_tokens.blade.php
+@@ -26,13 +26,19 @@
+                             </time>
+                         </div>
+ 
+-                        <x-forms.form method="DELETE" :action="route('settings.api-tokens.delete')">
++                        <x-buttons.danger-button type="button" @click.prevent="activeModal = 'deleteToken-{{ $token->getKey() }}'">
++                            Delete Token
++                        </x-buttons.danger-button>
++
++                        <x-modal
++                            identifier="deleteToken-{{ $token->getKey() }}"
++                            :action="route('settings.api-tokens.delete')"
++                            title="Delete Token"
++                        >
+                             <input type="hidden" name="id" value="{{ $token->getKey() }}" />
+ 
+-                            <x-buttons.danger-button>
+-                                Delete Token
+-                            </x-buttons.danger-button>
+-                        </x-forms.form>
++                            <p>Are you sure you want to delete the token "{{ $token->name }}"? Anything using it will lose access. This cannot be undone.</p>
++                        </x-modal>
+                     </li>
+                 @endforeach
+             </ul>
