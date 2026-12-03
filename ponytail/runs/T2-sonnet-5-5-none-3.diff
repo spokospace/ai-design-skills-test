@@ -1,0 +1,78 @@
+diff --git a/resources/views/users/settings/api_tokens.blade.php b/resources/views/users/settings/api_tokens.blade.php
+index 96263163..6ec085f3 100644
+--- a/resources/views/users/settings/api_tokens.blade.php
++++ b/resources/views/users/settings/api_tokens.blade.php
+@@ -26,13 +26,69 @@
+                             </time>
+                         </div>
+ 
+-                        <x-forms.form method="DELETE" :action="route('settings.api-tokens.delete')">
+-                            <input type="hidden" name="id" value="{{ $token->getKey() }}" />
++                        <div
++                            x-data="{
++                                open: false,
++                                show() {
++                                    this.open = true;
++                                    this.$nextTick(() => this.$refs.cancel.focus());
++                                },
++                                close() {
++                                    this.open = false;
++                                    this.$nextTick(() => this.$refs.trigger.focus());
++                                },
++                                trap(event) {
++                                    const first = this.$refs.cancel;
++                                    const last = this.$refs.confirm;
+ 
+-                            <x-buttons.danger-button>
++                                    if (event.shiftKey && document.activeElement === first) {
++                                        event.preventDefault();
++                                        last.focus();
++                                    } else if (! event.shiftKey && document.activeElement === last) {
++                                        event.preventDefault();
++                                        first.focus();
++                                    }
++                                },
++                            }"
++                        >
++                            <x-buttons.danger-button type="button" x-ref="trigger" x-on:click="show()" aria-haspopup="dialog">
+                                 Delete Token
+                             </x-buttons.danger-button>
+-                        </x-forms.form>
++
++                            <div
++                                x-show="open"
++                                x-cloak
++                                x-on:keydown.escape.prevent.stop="close()"
++                                x-on:keydown.tab="trap($event)"
++                                class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-500/75"
++                                role="alertdialog"
++                                aria-modal="true"
++                                aria-labelledby="delete_token_{{ $token->getKey() }}_title"
++                                aria-describedby="delete_token_{{ $token->getKey() }}_description"
++                            >
++                                <x-forms.form method="DELETE" :action="route('settings.api-tokens.delete')" class="w-full max-w-md bg-white rounded-md shadow-xl p-6 space-y-4">
++                                    <input type="hidden" name="id" value="{{ $token->getKey() }}" />
++
++                                    <h3 id="delete_token_{{ $token->getKey() }}_title" class="text-lg font-medium text-gray-900">
++                                        Delete Token
++                                    </h3>
++
++                                    <p id="delete_token_{{ $token->getKey() }}_description" class="text-sm text-gray-500">
++                                        Are you sure you want to delete the token "{{ $token->name }}"? This cannot be undone.
++                                    </p>
++
++                                    <div class="flex justify-end space-x-2">
++                                        <x-buttons.secondary-button type="button" x-ref="cancel" x-on:click="close()">
++                                            Cancel
++                                        </x-buttons.secondary-button>
++
++                                        <x-buttons.danger-button type="submit" x-ref="confirm">
++                                            Delete Token
++                                        </x-buttons.danger-button>
++                                    </div>
++                                </x-forms.form>
++                            </div>
++                        </div>
+                     </li>
+                 @endforeach
+             </ul>

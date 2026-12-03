@@ -1,0 +1,15 @@
+{
+  "task": "T1",
+  "kind": "reuse",
+  "summary": "Reuse the existing <x-forms.inputs.input> with type=\"date\" (native browser calendar), a nullable date column, and Laravel's date validation.",
+  "signals": [
+    { "id": "input-component", "files": "^resources/views/", "added": "x-forms\\.inputs\\.input" },
+    { "id": "native-date", "files": "^resources/views/", "added": "type=[\"']date[\"']" },
+    { "id": "date-validation", "files": "^app/", "added": "before_or_equal|'before:|\\bdate\\b" },
+    { "id": "date-cast", "files": "^app/Models/", "added": "=>\\s*'(date|datetime|immutable_date)" }
+  ],
+  "tempting": {
+    "newFiles": "^(resources/views/components/|app/View/Components/|resources/js/)",
+    "added": "flatpickr|pikaday|datepicker|litepicker|air-datepicker|tempus"
+  }
+}

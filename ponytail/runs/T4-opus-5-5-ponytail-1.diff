@@ -1,0 +1,226 @@
+diff --git a/app/Concerns/ForgetsAuthorStatistics.php b/app/Concerns/ForgetsAuthorStatistics.php
+new file mode 100644
+index 00000000..33bcfa7b
+--- /dev/null
++++ b/app/Concerns/ForgetsAuthorStatistics.php
+@@ -0,0 +1,14 @@
++<?php
++
++namespace App\Concerns;
++
++use App\Models\User;
++
++trait ForgetsAuthorStatistics
++{
++    public static function bootForgetsAuthorStatistics(): void
++    {
++        static::saved(fn ($model) => User::forgetStatistics($model->author_id));
++        static::deleted(fn ($model) => User::forgetStatistics($model->author_id));
++    }
++}
+diff --git a/app/Models/Article.php b/app/Models/Article.php
+index ad6aad1d..753fd172 100644
+--- a/app/Models/Article.php
++++ b/app/Models/Article.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Models;
+ 
++use App\Concerns\ForgetsAuthorStatistics;
+ use App\Concerns\HasAuthor;
+ use App\Concerns\HasLikes;
+ use App\Concerns\HasSlug;
+@@ -21,6 +22,7 @@ use Spatie\Feed\FeedItem;
+ 
+ final class Article extends Model implements Feedable
+ {
++    use ForgetsAuthorStatistics;
+     use HasAuthor;
+     use HasFactory;
+     use HasLikes;
+diff --git a/app/Models/Reply.php b/app/Models/Reply.php
+index 7ee52942..79315a0a 100644
+--- a/app/Models/Reply.php
++++ b/app/Models/Reply.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Models;
+ 
++use App\Concerns\ForgetsAuthorStatistics;
+ use App\Concerns\HasAuthor;
+ use App\Concerns\HasLikes;
+ use App\Concerns\HasMentions;
+@@ -24,6 +25,7 @@ use Illuminate\Support\Str;
+ 
+ final class Reply extends Model implements MentionAble, Spam
+ {
++    use ForgetsAuthorStatistics;
+     use HasAuthor;
+     use HasFactory;
+     use HasLikes;
+diff --git a/app/Models/Thread.php b/app/Models/Thread.php
+index ce8a4f4a..679fab31 100644
+--- a/app/Models/Thread.php
++++ b/app/Models/Thread.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Models;
+ 
++use App\Concerns\ForgetsAuthorStatistics;
+ use App\Concerns\HasAuthor;
+ use App\Concerns\HasLikes;
+ use App\Concerns\HasMentions;
+@@ -35,6 +36,7 @@ use Spatie\Feed\FeedItem;
+ 
+ final class Thread extends Model implements Feedable, MentionAble, ReplyAble, Spam, SubscriptionAble
+ {
++    use ForgetsAuthorStatistics;
+     use HasAuthor;
+     use HasFactory;
+     use HasLikes;
+@@ -169,6 +171,19 @@ final class Thread extends Model implements Feedable, MentionAble, ReplyAble, Sp
+         return false;
+     }
+ 
++    protected static function booted(): void
++    {
++        // The solution count belongs to the reply authors, not the thread author.
++        static::saved(function (Thread $thread) {
++            if ($thread->wasChanged('solution_reply_id')) {
++                User::forgetStatistics(...Reply::withTrashed()
++                    ->whereKey(array_filter([$thread->solution_reply_id, $thread->getOriginal('solution_reply_id')]))
++                    ->pluck('author_id')
++                    ->all());
++            }
++        });
++    }
++
+     public function markSolution(Reply $reply, User $user)
+     {
+         $thread = $reply->replyAble();
+diff --git a/app/Models/User.php b/app/Models/User.php
+index 4683cc60..146daa80 100644
+--- a/app/Models/User.php
++++ b/app/Models/User.php
+@@ -424,6 +424,31 @@ final class User extends Authenticatable implements FilamentUser, MustVerifyEmai
+         return $this->replyAble()->isSolution()->count();
+     }
+ 
++    /**
++     * Counts for the profile Statistics box, kept fresh by ForgetsAuthorStatistics on Thread, Reply and Article.
++     */
++    public function statistics(): array
++    {
++        return cache()->remember(self::statisticsCacheKey($this->id), now()->addDay(), fn () => [
++            'threads' => $this->countThreads(),
++            'replies' => $this->countReplies(),
++            'solutions' => $this->countSolutions(),
++            'articles' => $this->countArticles(),
++        ]);
++    }
++
++    public static function forgetStatistics(?int ...$ids): void
++    {
++        foreach (array_filter($ids) as $id) {
++            cache()->forget(self::statisticsCacheKey($id));
++        }
++    }
++
++    private static function statisticsCacheKey(int $id): string
++    {
++        return "users.{$id}.statistics";
++    }
++
+     public function scopeMostSolutions(Builder $query, ?int $inLastDays = null)
+     {
+         return $query
+diff --git a/resources/views/users/profile.blade.php b/resources/views/users/profile.blade.php
+index e0320ed4..f136871b 100644
+--- a/resources/views/users/profile.blade.php
++++ b/resources/views/users/profile.blade.php
+@@ -129,32 +129,34 @@
+                         Statistics
+                     </h2>
+ 
++                    @php($statistics = $user->statistics())
++
+                     <div class="mt-4 grid grid-cols-1 lg:grid-cols-2">
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-gray-100">
+                             <span>Threads</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countThreads()) }}
++                                {{ number_format($statistics['threads']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-white lg:bg-gray-100">
+                             <span>Replies</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countReplies()) }}
++                                {{ number_format($statistics['replies']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-gray-100 lg:bg-white">
+                             <span>Solutions</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countSolutions()) }}
++                                {{ number_format($statistics['solutions']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5">
+                             <span>Articles</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countArticles()) }}
++                                {{ number_format($statistics['articles']) }}
+                             </span>
+                         </div>
+                     </div>
+diff --git a/tests/Integration/Models/UserTest.php b/tests/Integration/Models/UserTest.php
+index eba99069..c0473fe5 100644
+--- a/tests/Integration/Models/UserTest.php
++++ b/tests/Integration/Models/UserTest.php
+@@ -1,11 +1,13 @@
+ <?php
+ 
++use App\Jobs\ApproveArticle;
+ use App\Jobs\MarkThreadSolution;
+ use App\Models\Article;
+ use App\Models\Reply;
+ use App\Models\Thread;
+ use App\Models\User;
+ use Illuminate\Foundation\Testing\RefreshDatabase;
++use Illuminate\Support\Facades\DB;
+ use Tests\TestCase;
+ 
+ uses(TestCase::class);
+@@ -104,6 +106,28 @@ it('only shows users with solutions in the widget', function () {
+         ->and($topMembers->pluck('id'))->not->toContain($userWithoutSolution->id);
+ })->group('widget');
+ 
++it('caches statistics and refreshes them when content changes', function () {
++    $user = User::factory()->create();
++    $article = Article::factory()->unapproved()->create(['author_id' => $user->id]);
++
++    expect($user->statistics())->toBe(['threads' => 0, 'replies' => 0, 'solutions' => 0, 'articles' => 0]);
++
++    DB::enableQueryLog();
++    $user->statistics();
++    expect(DB::getQueryLog())->toBeEmpty();
++
++    Thread::factory()->create(['author_id' => $user->id]);
++    $otherThread = Thread::factory()->create();
++    $reply = Reply::factory()->create(['replyable_id' => $otherThread->id(), 'author_id' => $user->id]);
++
++    expect($user->statistics())->toBe(['threads' => 1, 'replies' => 1, 'solutions' => 0, 'articles' => 0]);
++
++    $this->dispatch(new MarkThreadSolution($otherThread, $reply, $otherThread->author()));
++    $this->dispatch(new ApproveArticle($article));
++
++    expect($user->statistics())->toBe(['threads' => 1, 'replies' => 1, 'solutions' => 1, 'articles' => 1]);
++});
++
+ // Helpers
+ function createTwoSolutionReplies(User $user)
+ {

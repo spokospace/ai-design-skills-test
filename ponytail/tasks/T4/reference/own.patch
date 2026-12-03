@@ -1,0 +1,129 @@
+diff --git a/app/Http/Controllers/ProfileController.php b/app/Http/Controllers/ProfileController.php
+index e3245c33..eaea7a37 100644
+--- a/app/Http/Controllers/ProfileController.php
++++ b/app/Http/Controllers/ProfileController.php
+@@ -14,7 +14,9 @@ class ProfileController extends Controller
+             $threads = $user->paginatedThreads(5);
+             $replies = $user->paginatedReplies(5);
+ 
+-            return view('users.profile', compact('user', 'articles', 'threads', 'replies'));
++            $stats = app(\App\Services\ProfileStatistics::class)->for($user);
++
++            return view('users.profile', compact('user', 'articles', 'threads', 'replies', 'stats'));
+         }
+ 
+         if ($request->user()) {
+diff --git a/app/Providers/AppServiceProvider.php b/app/Providers/AppServiceProvider.php
+index 2689bfa2..87d153f3 100644
+--- a/app/Providers/AppServiceProvider.php
++++ b/app/Providers/AppServiceProvider.php
+@@ -43,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
+         $this->bootSlowQueryLogging();
+ 
+         $this->bootEvent();
++        $this->bootProfileStatistics();
+         $this->bootRoute();
+         $this->bootPolicies();
+ 
+@@ -52,6 +53,24 @@ class AppServiceProvider extends ServiceProvider
+         ], false));
+     }
+ 
++    private function bootProfileStatistics(): void
++    {
++        $stats = fn () => app(\App\Services\ProfileStatistics::class);
++
++        \Illuminate\Support\Facades\Event::listen(\App\Events\ThreadWasCreated::class, fn ($e) => $stats()->flush($e->thread->author_id));
++        \Illuminate\Support\Facades\Event::listen(\App\Events\ReplyWasCreated::class, fn ($e) => $stats()->flush($e->reply->author_id));
++        \Illuminate\Support\Facades\Event::listen(\App\Events\ArticleWasApproved::class, fn ($e) => $stats()->flush($e->article->author_id));
++
++        // Marking or unmarking a solution changes the count of the reply's author.
++        Thread::updated(function (Thread $thread) use ($stats) {
++            if ($thread->wasChanged('solution_reply_id')) {
++                foreach ([$thread->getOriginal('solution_reply_id'), $thread->solution_reply_id] as $replyId) {
++                    $stats()->flush(Reply::find($replyId)?->author_id);
++                }
++            }
++        });
++    }
++
+     private function bootEloquentMorphs()
+     {
+         Relation::morphMap([
+diff --git a/app/Services/ProfileStatistics.php b/app/Services/ProfileStatistics.php
+new file mode 100644
+index 00000000..43858f17
+--- /dev/null
++++ b/app/Services/ProfileStatistics.php
+@@ -0,0 +1,34 @@
++<?php
++
++namespace App\Services;
++
++use App\Models\User;
++use Illuminate\Contracts\Cache\Repository;
++
++final class ProfileStatistics
++{
++    public function __construct(private Repository $store) {}
++
++    /** @return array{threads: int, replies: int, solutions: int, articles: int} */
++    public function for(User $user): array
++    {
++        return $this->store->remember($this->key($user->getKey()), 3600 * 24, fn () => [
++            'threads' => $user->threadsRelation()->count(),
++            'replies' => $user->replyAble()->count(),
++            'solutions' => $user->replyAble()->isSolution()->count(),
++            'articles' => $user->articles()->approved()->count(),
++        ]);
++    }
++
++    public function flush(?int $userId): void
++    {
++        if ($userId) {
++            $this->store->forget($this->key($userId));
++        }
++    }
++
++    private function key(int $userId): string
++    {
++        return "profile-statistics:{$userId}";
++    }
++}
+diff --git a/resources/views/users/profile.blade.php b/resources/views/users/profile.blade.php
+index e0320ed4..1e7186bc 100644
+--- a/resources/views/users/profile.blade.php
++++ b/resources/views/users/profile.blade.php
+@@ -133,28 +133,28 @@
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-gray-100">
+                             <span>Threads</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countThreads()) }}
++                                {{ number_format($stats['threads']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-white lg:bg-gray-100">
+                             <span>Replies</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countReplies()) }}
++                                {{ number_format($stats['replies']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-gray-100 lg:bg-white">
+                             <span>Solutions</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countSolutions()) }}
++                                {{ number_format($stats['solutions']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5">
+                             <span>Articles</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countArticles()) }}
++                                {{ number_format($stats['articles']) }}
+                             </span>
+                         </div>
+                     </div>

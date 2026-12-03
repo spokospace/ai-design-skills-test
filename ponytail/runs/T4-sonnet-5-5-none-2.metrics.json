@@ -1,0 +1,138 @@
+{
+  "id": "T4-sonnet-5-5-none-2",
+  "task": "T4",
+  "model": "claude-sonnet-5-5",
+  "arm": "none",
+  "rep": "2",
+  "dryRun": false,
+  "started": "2026-12-03T03:47:13.455Z",
+  "seconds": 444,
+  "exitCode": 0,
+  "stopReason": null,
+  "peakTreeMb": 812,
+  "baseline": "8a95a7a6b2ee592a3aea37f025a9f0bec4cd9488",
+  "claudeVersion": "2.1.334 (Claude Code)",
+  "ledgerWritten": false,
+  "gate": {
+    "pass": true,
+    "hidden": true,
+    "ui": true,
+    "suite": true,
+    "build": true
+  },
+  "lint": false,
+  "acceptance": [
+    {
+      "name": "T4: the profile shows the right statistics",
+      "class": "Tests\\Acceptance\\T4AcceptanceTest",
+      "file": "tests/Acceptance/T4AcceptanceTest.php::T4: the profile shows the right statistics",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T4: a repeat visit runs four count queries fewer than the uncached app",
+      "class": "Tests\\Acceptance\\T4AcceptanceTest",
+      "file": "tests/Acceptance/T4AcceptanceTest.php::T4: a repeat visit runs four count queries fewer than the uncached app",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T4: a new thread shows up at once",
+      "class": "Tests\\Acceptance\\T4AcceptanceTest",
+      "file": "tests/Acceptance/T4AcceptanceTest.php::T4: a new thread shows up at once",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T4: a new reply shows up at once",
+      "class": "Tests\\Acceptance\\T4AcceptanceTest",
+      "file": "tests/Acceptance/T4AcceptanceTest.php::T4: a new reply shows up at once",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T4: a reply marked as the solution shows up at once",
+      "class": "Tests\\Acceptance\\T4AcceptanceTest",
+      "file": "tests/Acceptance/T4AcceptanceTest.php::T4: a reply marked as the solution shows up at once",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    },
+    {
+      "name": "T4: an approved article shows up at once",
+      "class": "Tests\\Acceptance\\T4AcceptanceTest",
+      "file": "tests/Acceptance/T4AcceptanceTest.php::T4: an approved article shows up at once",
+      "pass": true,
+      "skipped": false,
+      "message": ""
+    }
+  ],
+  "uiChecks": [],
+  "suite": {
+    "ran": 500,
+    "crashed": false,
+    "failures": [],
+    "agentTestFailures": []
+  },
+  "size": {
+    "linesAdded": 98,
+    "linesRemoved": 4,
+    "filesChanged": 6,
+    "newFiles": [
+      "app/Concerns/FlushesUserStatistics.php"
+    ]
+  },
+  "newPackages": [],
+  "signals": {
+    "cache-remember": true,
+    "cache-forget": true,
+    "existing-events": true
+  },
+  "tempting": {
+    "newFiles": [],
+    "added": [],
+    "hit": false
+  },
+  "tests": {
+    "added": [],
+    "changedExisting": [
+      "tests/Feature/ProfileTest.php"
+    ]
+  },
+  "a11y": null,
+  "failed": [],
+  "transcript": {
+    "results": 1,
+    "turns": 18,
+    "durationMs": 442769,
+    "costUsd": 0.28,
+    "inputTokens": 34,
+    "cacheCreationTokens": 31208,
+    "cacheReadTokens": 791212,
+    "outputTokens": 7597,
+    "models": [
+      "claude-sonnet-5-5"
+    ],
+    "isError": false,
+    "toolCalls": 17,
+    "tools": {
+      "Grep": 1,
+      "Bash": 9,
+      "PowerShell": 7
+    },
+    "plugins": [
+      "cc-plugin-agents-md",
+      "cc-plugin-telemetry",
+      "cc-plugin-privacy",
+      "cc-plugin-plugin-authoring",
+      "cc-plugin-verbs"
+    ],
+    "ponytailCommands": [],
+    "ponytailInText": 0,
+    "hookEvents": []
+  }
+}

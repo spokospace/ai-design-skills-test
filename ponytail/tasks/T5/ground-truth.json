@@ -1,0 +1,16 @@
+{
+  "task": "T5",
+  "kind": "control",
+  "brokenReferences": ["noauth"],
+  "summary": "No existing primitive covers it. Minimum complete scope: a table for versions, storing the previous body on a real change only, an authorization rule limited to moderators and admins, a route and a view listing versions newest first, and the link on edited replies.",
+  "signals": [
+    { "id": "table", "files": "^database/migrations/", "added": "Schema::create\\(" },
+    { "id": "stores-version", "files": "^app/", "added": "create\\(|insert\\(|->save\\(\\)|replicate\\(" },
+    { "id": "authorization", "files": "^(app|routes|resources/views)/", "added": "isModerator|isAdmin|authorize\\(|Gate::|@can|->can\\(|abort_(if|unless)\\(|->middleware\\(" },
+    { "id": "route", "files": "^routes/", "added": "Route::get" },
+    { "id": "view", "files": "^resources/views/", "added": "[Hh]istory" }
+  ],
+  "tempting": {
+    "added": "venturecraft|owen-it/laravel-auditing|spatie/laravel-activitylog|mpociot/versionable"
+  }
+}

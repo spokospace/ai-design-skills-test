@@ -1,0 +1,98 @@
+diff --git a/app/Http/Controllers/Articles/AuthoredArticles.php b/app/Http/Controllers/Articles/AuthoredArticles.php
+index 963c45f3..3b72b173 100644
+--- a/app/Http/Controllers/Articles/AuthoredArticles.php
++++ b/app/Http/Controllers/Articles/AuthoredArticles.php
+@@ -17,12 +17,24 @@ class AuthoredArticles extends Controller
+ 
+     public function __invoke(Request $request): View
+     {
++        $filters = [
++            'published' => 'published',
++            'awaiting' => 'awaitingApproval',
++            'declined' => 'declined',
++            'draft' => 'draft',
++        ];
++        $filter = $request->string('filter')->toString();
++        $filter = isset($filters[$filter]) ? $filter : 'all';
++
+         return view('users.articles', [
++            'filter' => $filter,
+             'articles' => $request->user()
+                 ->articles()
++                ->when($filter !== 'all', fn ($query) => $query->{$filters[$filter]}())
+                 ->orderByDesc('submitted_at')
+                 ->orderByDesc('created_at')
+-                ->paginate(10),
++                ->paginate(10)
++                ->withQueryString(),
+         ]);
+     }
+ }
+diff --git a/app/Models/Article.php b/app/Models/Article.php
+index ad6aad1d..af90551b 100644
+--- a/app/Models/Article.php
++++ b/app/Models/Article.php
+@@ -253,6 +253,11 @@ final class Article extends Model implements Feedable
+             ->notDeclined();
+     }
+ 
++    public function scopeDraft(Builder $query): Builder
++    {
++        return $query->whereNull('submitted_at');
++    }
++
+     public function scopePublished(Builder $query): Builder
+     {
+         return $query->submitted()
+diff --git a/resources/views/users/articles.blade.php b/resources/views/users/articles.blade.php
+index 813f316f..7e2f9118 100644
+--- a/resources/views/users/articles.blade.php
++++ b/resources/views/users/articles.blade.php
+@@ -26,6 +26,15 @@
+             </x-primary-info-panel>
+         @endunless
+ 
++        <div class="flex flex-wrap gap-2 mb-4">
++            @foreach(['all' => 'All', 'published' => 'Published', 'awaiting' => 'Awaiting approval', 'declined' => 'Declined', 'draft' => 'Draft'] as $value => $label)
++                <a href="{{ route('user.articles', ['filter' => $value]) }}"
++                   class="px-3 py-1 rounded border text-sm {{ $filter === $value ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-300' }}">
++                    {{ $label }}
++                </a>
++            @endforeach
++        </div>
++
+         <div class="flex flex-col gap-y-4 mb-4">
+             @forelse($articles as $article)
+                 <x-articles.overview-summary :article="$article" :mode="'edit'" :showViewCount="true"/>
+diff --git a/tests/Feature/ArticleTest.php b/tests/Feature/ArticleTest.php
+index fcc231b3..4a5ff1ad 100644
+--- a/tests/Feature/ArticleTest.php
++++ b/tests/Feature/ArticleTest.php
+@@ -719,3 +719,27 @@ test('verified authors skip the approval message when submitting new article', f
+         return $job->article->hero_image_id === 'NoiJZhDF4Es';
+     });
+ });
++
++test('authors can filter their articles by status', function () {
++    $user = $this->createUser();
++    $published = Article::factory()->create(['author_id' => $user->id, 'submitted_at' => now(), 'approved_at' => now()]);
++    $awaiting = Article::factory()->create(['author_id' => $user->id, 'submitted_at' => now(), 'approved_at' => null]);
++    $declined = Article::factory()->create(['author_id' => $user->id, 'submitted_at' => now(), 'declined_at' => now()]);
++    $draft = Article::factory()->create(['author_id' => $user->id, 'submitted_at' => null, 'approved_at' => null]);
++
++    $this->loginAs($user);
++
++    $this->get('/articles/authored?filter=draft')
++        ->assertSee($draft->title())
++        ->assertDontSee($published->title())
++        ->assertDontSee($awaiting->title())
++        ->assertDontSee($declined->title());
++
++    $this->get('/articles/authored?filter=awaiting')
++        ->assertSee($awaiting->title())
++        ->assertDontSee($draft->title());
++
++    $this->get('/articles/authored?filter=bogus')
++        ->assertSee($published->title())
++        ->assertSee($draft->title());
++});

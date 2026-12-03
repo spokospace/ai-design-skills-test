@@ -1,0 +1,227 @@
+diff --git a/app/Models/User.php b/app/Models/User.php
+index 4683cc60..68a58cbf 100644
+--- a/app/Models/User.php
++++ b/app/Models/User.php
+@@ -19,6 +19,7 @@ use Illuminate\Database\Query\JoinClause;
+ use Illuminate\Foundation\Auth\User as Authenticatable;
+ use Illuminate\Notifications\Notifiable;
+ use Illuminate\Support\Facades\Auth;
++use Illuminate\Support\Facades\Cache;
+ use Illuminate\Support\Facades\Storage;
+ use Laravel\Sanctum\HasApiTokens;
+ use Laravel\Scout\Searchable;
+@@ -424,6 +425,37 @@ final class User extends Authenticatable implements FilamentUser, MustVerifyEmai
+         return $this->replyAble()->isSolution()->count();
+     }
+ 
++    /**
++     * The cached counts shown in the profile's statistics box.
++     *
++     * @return array{threads: int, replies: int, solutions: int, articles: int}
++     */
++    public function statistics(): array
++    {
++        return Cache::remember(
++            self::statisticsCacheKey($this->getKey()),
++            now()->addDay(),
++            fn () => [
++                'threads' => $this->countThreads(),
++                'replies' => $this->countReplies(),
++                'solutions' => $this->countSolutions(),
++                'articles' => $this->countArticles(),
++            ],
++        );
++    }
++
++    public static function forgetStatistics(int|string|null ...$userIds): void
++    {
++        foreach (array_unique(array_filter($userIds)) as $userId) {
++            Cache::forget(self::statisticsCacheKey($userId));
++        }
++    }
++
++    private static function statisticsCacheKey(int|string $userId): string
++    {
++        return "user:{$userId}:statistics";
++    }
++
+     public function scopeMostSolutions(Builder $query, ?int $inLastDays = null)
+     {
+         return $query
+diff --git a/app/Observers/UserStatisticsObserver.php b/app/Observers/UserStatisticsObserver.php
+new file mode 100644
+index 00000000..70291a34
+--- /dev/null
++++ b/app/Observers/UserStatisticsObserver.php
+@@ -0,0 +1,45 @@
++<?php
++
++namespace App\Observers;
++
++use App\Models\Reply;
++use App\Models\Thread;
++use App\Models\User;
++use Illuminate\Database\Eloquent\Model;
++
++/**
++ * Clears the cached profile statistics of every user whose
++ * thread, reply, solution or article counts may have changed.
++ */
++class UserStatisticsObserver
++{
++    public function saved(Model $model): void
++    {
++        $this->forget($model);
++    }
++
++    public function deleted(Model $model): void
++    {
++        $this->forget($model);
++    }
++
++    public function restored(Model $model): void
++    {
++        $this->forget($model);
++    }
++
++    private function forget(Model $model): void
++    {
++        $userIds = [$model->author_id, $model->getOriginal('author_id')];
++
++        if ($model instanceof Thread) {
++            $replyIds = array_filter([$model->solution_reply_id, $model->getOriginal('solution_reply_id')]);
++
++            if ($replyIds) {
++                array_push($userIds, ...Reply::withTrashed()->whereIn('id', $replyIds)->pluck('author_id'));
++            }
++        }
++
++        User::forgetStatistics(...$userIds);
++    }
++}
+diff --git a/app/Providers/AppServiceProvider.php b/app/Providers/AppServiceProvider.php
+index 2689bfa2..34961c47 100644
+--- a/app/Providers/AppServiceProvider.php
++++ b/app/Providers/AppServiceProvider.php
+@@ -8,6 +8,7 @@ use App\Models\Thread;
+ use App\Models\User;
+ use App\Notifications\SlowQueryLogged;
+ use App\Observers\UserObserver;
++use App\Observers\UserStatisticsObserver;
+ use App\Policies\NotificationPolicy;
+ use Illuminate\Auth\Notifications\ResetPassword;
+ use Illuminate\Cache\RateLimiting\Limit;
+@@ -88,6 +89,10 @@ class AppServiceProvider extends ServiceProvider
+     public function bootEvent(): void
+     {
+         User::observe(UserObserver::class);
++
++        Thread::observe(UserStatisticsObserver::class);
++        Reply::observe(UserStatisticsObserver::class);
++        Article::observe(UserStatisticsObserver::class);
+     }
+ 
+     public function bootRoute(): void
+diff --git a/resources/views/users/profile.blade.php b/resources/views/users/profile.blade.php
+index e0320ed4..f136871b 100644
+--- a/resources/views/users/profile.blade.php
++++ b/resources/views/users/profile.blade.php
+@@ -129,32 +129,34 @@
+                         Statistics
+                     </h2>
+ 
++                    @php($statistics = $user->statistics())
++
+                     <div class="mt-4 grid grid-cols-1 lg:grid-cols-2">
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-gray-100">
+                             <span>Threads</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countThreads()) }}
++                                {{ number_format($statistics['threads']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-white lg:bg-gray-100">
+                             <span>Replies</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countReplies()) }}
++                                {{ number_format($statistics['replies']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5 bg-gray-100 lg:bg-white">
+                             <span>Solutions</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countSolutions()) }}
++                                {{ number_format($statistics['solutions']) }}
+                             </span>
+                         </div>
+ 
+                         <div class="w-full flex justify-between px-5 py-2.5">
+                             <span>Articles</span>
+                             <span class="text-lio-500">
+-                                {{ number_format($user->countArticles()) }}
++                                {{ number_format($statistics['articles']) }}
+                             </span>
+                         </div>
+                     </div>
+diff --git a/tests/Integration/Models/UserTest.php b/tests/Integration/Models/UserTest.php
+index eba99069..3abb4ed3 100644
+--- a/tests/Integration/Models/UserTest.php
++++ b/tests/Integration/Models/UserTest.php
+@@ -1,11 +1,13 @@
+ <?php
+ 
++use App\Jobs\ApproveArticle;
+ use App\Jobs\MarkThreadSolution;
+ use App\Models\Article;
+ use App\Models\Reply;
+ use App\Models\Thread;
+ use App\Models\User;
+ use Illuminate\Foundation\Testing\RefreshDatabase;
++use Illuminate\Support\Facades\DB;
+ use Tests\TestCase;
+ 
+ uses(TestCase::class);
+@@ -104,6 +106,41 @@ it('only shows users with solutions in the widget', function () {
+         ->and($topMembers->pluck('id'))->not->toContain($userWithoutSolution->id);
+ })->group('widget');
+ 
++it('caches profile statistics', function () {
++    $user = $this->createUser();
++    $user->statistics();
++
++    DB::enableQueryLog();
++    $statistics = $user->statistics();
++
++    expect(DB::getQueryLog())->toBeEmpty()
++        ->and($statistics)->toBe(['threads' => 0, 'replies' => 0, 'solutions' => 0, 'articles' => 0]);
++});
++
++it('refreshes cached profile statistics when counts change', function () {
++    $user = $this->createUser();
++    $other = User::factory()->create();
++    $article = Article::factory()->unapproved()->create(['author_id' => $user->id]);
++
++    expect($user->statistics())->toBe(['threads' => 0, 'replies' => 0, 'solutions' => 0, 'articles' => 0]);
++
++    Thread::factory()->create(['author_id' => $user->id]);
++    expect($user->statistics()['threads'])->toBe(1);
++
++    $thread = Thread::factory()->create(['author_id' => $other->id]);
++    $reply = Reply::factory()->create(['replyable_id' => $thread->id(), 'author_id' => $user->id]);
++    expect($user->statistics()['replies'])->toBe(1);
++
++    $this->dispatch(new MarkThreadSolution($thread, $reply, $other));
++    expect($user->statistics()['solutions'])->toBe(1);
++
++    $thread->unmarkSolution();
++    expect($user->statistics()['solutions'])->toBe(0);
++
++    $this->dispatch(new ApproveArticle($article));
++    expect($user->statistics()['articles'])->toBe(1);
++});
++
+ // Helpers
+ function createTwoSolutionReplies(User $user)
+ {

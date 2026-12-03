@@ -1,0 +1,143 @@
+diff --git a/app/Http/Controllers/Articles/AuthoredArticles.php b/app/Http/Controllers/Articles/AuthoredArticles.php
+index 963c45f3..e60d3df4 100644
+--- a/app/Http/Controllers/Articles/AuthoredArticles.php
++++ b/app/Http/Controllers/Articles/AuthoredArticles.php
+@@ -10,6 +10,14 @@ use Illuminate\View\View;
+ 
+ class AuthoredArticles extends Controller
+ {
++    public const FILTERS = [
++        'all' => 'All',
++        'published' => 'Published',
++        'awaiting' => 'Awaiting approval',
++        'declined' => 'Declined',
++        'draft' => 'Draft',
++    ];
++
+     public function __construct()
+     {
+         $this->middleware([Authenticate::class, EnsureEmailIsVerified::class]);
+@@ -17,12 +25,27 @@ class AuthoredArticles extends Controller
+ 
+     public function __invoke(Request $request): View
+     {
++        $filter = $request->query('filter');
++        $filter = is_string($filter) && array_key_exists($filter, self::FILTERS) ? $filter : 'all';
++
++        $query = $request->user()->articles();
++
++        match ($filter) {
++            'published' => $query->published(),
++            'awaiting' => $query->awaitingApproval(),
++            'declined' => $query->declined(),
++            'draft' => $query->whereNull('submitted_at')->notDeclined(),
++            'all' => null,
++        };
++
+         return view('users.articles', [
+-            'articles' => $request->user()
+-                ->articles()
++            'articles' => $query
+                 ->orderByDesc('submitted_at')
+                 ->orderByDesc('created_at')
+-                ->paginate(10),
++                ->paginate(10)
++                ->appends($filter === 'all' ? [] : ['filter' => $filter]),
++            'filter' => $filter,
++            'filters' => self::FILTERS,
+         ]);
+     }
+ }
+diff --git a/resources/views/users/articles.blade.php b/resources/views/users/articles.blade.php
+index 813f316f..c70a3e21 100644
+--- a/resources/views/users/articles.blade.php
++++ b/resources/views/users/articles.blade.php
+@@ -26,12 +26,28 @@
+             </x-primary-info-panel>
+         @endunless
+ 
++        <nav aria-label="Filter articles by status" class="flex flex-wrap gap-2 mb-6">
++            @foreach ($filters as $value => $label)
++                <a
++                    href="{{ route('user.articles', ['filter' => $value]) }}"
++                    aria-current="{{ $filter === $value ? 'page' : 'false' }}"
++                    class="font-medium rounded-sm px-4 py-2 border {{ $filter === $value ? 'bg-gray-900 text-white border-gray-900 hover:bg-gray-800' : 'bg-white text-gray-800 border-gray-200 hover:bg-gray-100' }}"
++                >
++                    {{ $label }}
++                </a>
++            @endforeach
++        </nav>
++
+         <div class="flex flex-col gap-y-4 mb-4">
+             @forelse($articles as $article)
+                 <x-articles.overview-summary :article="$article" :mode="'edit'" :showViewCount="true"/>
+             @empty
+                 <p class="text-gray-600 text-base">
+-                    You haven't created any articles yet
++                    @if ($filter === 'all')
++                        You haven't created any articles yet
++                    @else
++                        You don't have any articles with this status
++                    @endif
+                 </p>
+             @endforelse
+         </div>
+diff --git a/tests/Feature/ArticleTest.php b/tests/Feature/ArticleTest.php
+index fcc231b3..272858c0 100644
+--- a/tests/Feature/ArticleTest.php
++++ b/tests/Feature/ArticleTest.php
+@@ -564,6 +564,54 @@ test("a user cannot view another user's articles", function () {
+         ->assertDontSee($articles[2]->title());
+ });
+ 
++function createArticlesInEveryStatus($user): array
++{
++    return [
++        'published' => Article::factory()->create(['author_id' => $user->id, 'title' => 'Published article', 'submitted_at' => now(), 'approved_at' => now()]),
++        'awaiting' => Article::factory()->create(['author_id' => $user->id, 'title' => 'Awaiting article', 'submitted_at' => now()]),
++        'declined' => Article::factory()->create(['author_id' => $user->id, 'title' => 'Declined article', 'submitted_at' => now(), 'declined_at' => now()]),
++        'draft' => Article::factory()->create(['author_id' => $user->id, 'title' => 'Draft article', 'submitted_at' => null]),
++    ];
++}
++
++test('a user can filter their articles by status', function (string $filter) {
++    $user = $this->createUser();
++    $articles = createArticlesInEveryStatus($user);
++
++    $this->loginAs($user);
++
++    $response = $this->get("/articles/authored?filter={$filter}");
++
++    foreach ($articles as $status => $article) {
++        $status === $filter
++            ? $response->assertSee($article->title())
++            : $response->assertDontSee($article->title());
++    }
++})->with(['published', 'awaiting', 'declined', 'draft']);
++
++test('a user sees all their articles without a valid filter', function (string $query) {
++    $user = $this->createUser();
++    $articles = createArticlesInEveryStatus($user);
++
++    $this->loginAs($user);
++
++    $response = $this->get('/articles/authored'.$query);
++
++    foreach ($articles as $article) {
++        $response->assertSee($article->title());
++    }
++})->with(['', '?filter=all', '?filter=unknown', '?filter[]=draft']);
++
++test('the authored articles pagination keeps the filter', function () {
++    $user = $this->createUser();
++    Article::factory()->count(11)->create(['author_id' => $user->id, 'submitted_at' => null]);
++
++    $this->loginAs($user);
++
++    $this->get('/articles/authored?filter=draft')
++        ->assertSee('filter=draft&amp;page=2', false);
++});
++
+ test('a guest cannot see articles', function () {
+     $this->get('/articles/authored')
+         ->assertRedirect('/login');

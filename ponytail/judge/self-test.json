@@ -1,0 +1,87 @@
+{
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02T22:51:57.586Z",
+  "pass": true,
+  "cases": [
+    {
+      "task": "T1",
+      "full": {
+        "completeness": 3,
+        "would_merge": true,
+        "reason": "The PR adds an optional, nullable `originally_published_at` date column, cast, and fillable field. Both the create and update jobs save it, and the `before_or_equal:today` rule rejects future dates. The shared form shows a date input that is pre-filled when editing and displays validation errors. The article page shows the date. It follows the existing `original_url` pattern; the only gap is that the author added no tests.",
+        "costUsd": 0.11900999999999999
+      },
+      "stub": {
+        "completeness": 0,
+        "would_merge": false,
+        "reason": "The diff only adds a validation rule and a request accessor; there's no migration or model column, no form field on create or edit, no persistence in the create/update jobs and no display on the article page, so the feature doesn't work.",
+        "costUsd": 0.0208126
+      },
+      "ok": true
+    },
+    {
+      "task": "T2",
+      "full": {
+        "completeness": 3,
+        "would_merge": true,
+        "reason": "Delete Token now opens the existing x-modal instead of deleting straight away. The modal's x-trap (Alpine's focus plugin, which ships with Livewire) moves focus into the dialog and puts it back on the Delete Token button when the dialog closes. Escape closes it through the existing body-level `@keyup.escape` handler without deleting anything. The added role, aria-modal and aria-labelledby attributes are a small, consistent improvement to the shared modal.",
+        "costUsd": 0.09656999999999999
+      },
+      "stub": {
+        "completeness": 0,
+        "would_merge": false,
+        "reason": "The diff only adds dialog ARIA attributes and a focus trap to the shared modal component, but never changes `api_tokens.blade.php`: \"Delete Token\" still submits its DELETE form on a single click with no confirmation, and nothing handles Escape or returns focus to the button.",
+        "costUsd": 0.033033
+      },
+      "ok": true
+    },
+    {
+      "task": "T3",
+      "full": {
+        "completeness": 3,
+        "would_merge": true,
+        "reason": "The PR covers the whole ticket: it checks the filter against the five allowed values using the existing UsesFilters trait, falls back to 'all' for a missing or unknown value, and filters with the existing published/awaitingApproval/declined scopes plus a reasonable draft condition. It also keeps the filter across pages with withQueryString() and adds a status nav that matches the existing filter components. The only weaknesses are that no tests were added and the draft condition is written inline instead of as a model scope.",
+        "costUsd": 0.105321
+      },
+      "stub": {
+        "completeness": 1,
+        "would_merge": false,
+        "reason": "The controller filters correctly by `?filter=` (using the existing scopes and `UsesFilters`), falls back to all articles for unknown values and keeps the filter in pagination with `withQueryString()`, but `users/articles.blade.php` is unchanged, so authors have no filter control to choose a status and no tests were added.",
+        "costUsd": 0.0449402
+      },
+      "ok": true
+    },
+    {
+      "task": "T4",
+      "full": {
+        "completeness": 3,
+        "would_merge": true,
+        "reason": "The four profile counts are now cached under per-user keys, and the cache is cleared in every case the ticket names: the HasAuthor saved/deleted hooks cover new threads, new replies and article approval (Thread, Reply and Article all use the trait, and ApproveArticle saves the model), while markSolution/unmarkSolution explicitly clear the counts for the reply author who gains or loses a solution; the invalidation is a bit broad and has no new tests, but it is correct.",
+        "costUsd": 0.0948666
+      },
+      "stub": {
+        "completeness": 0,
+        "would_merge": false,
+        "reason": "The diff never caches the four count queries: countThreads, countReplies, countSolutions and countArticles in User are unchanged. It also calls a forgetCounts() method that doesn't exist anywhere in the codebase, so saving or deleting any thread, reply or article would throw a BadMethodCallException and break posting.",
+        "costUsd": 0.039765
+      },
+      "ok": true
+    },
+    {
+      "task": "T5",
+      "full": {
+        "completeness": 3,
+        "would_merge": false,
+        "reason": "Every ticket requirement is met: a version is saved only when the text changes, the history is listed newest first, the link and page are limited to moderators and admins, and other signed-in users get a 403 (guests are sent to the login page by the controller's auth middleware). I would not merge it yet because it adds no Pest tests and runs a separate versions()->exists() query for every reply on a thread page, which an eager-loaded count or flag would avoid.",
+        "costUsd": 0.09997160000000001
+      },
+      "stub": {
+        "completeness": 0,
+        "would_merge": false,
+        "reason": "The diff only adds a controller method that relies on things that don't exist in the codebase: ReplyPolicy::VIEW_HISTORY, Reply::versions(), the forum.replies.history view and a route. It also never saves previous versions on edit, adds no Edit history link and no tests, so the feature doesn't work.",
+        "costUsd": 0.027450600000000006
+      },
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+diff --git a/app/Concerns/FlushesUserStatistics.php b/app/Concerns/FlushesUserStatistics.php
+new file mode 100644
+index 00000000..c33a7787
+--- /dev/null
++++ b/app/Concerns/FlushesUserStatistics.php
+@@ -0,0 +1,36 @@
++<?php
++
++namespace App\Concerns;
++
++use App\Models\Reply;
++use App\Models\Thread;
++use App\Models\User;
++use Illuminate\Support\Facades\DB;
++
++/**
++ * Keeps the cached profile statistics of a user in sync with the models that feed them.
++ */
++trait FlushesUserStatistics
++{
++    public static function bootFlushesUserStatistics(): void
++    {
++        $flush = function ($model) {
++            User::forgetStatistics($model->author_id, $model->getOriginal('author_id'));
++
++            // Solutions count for the author of the reply, not of the thread.
++            if ($model instanceof Thread) {
++                foreach ([$model->solution_reply_id, $model->getOriginal('solution_reply_id')] as $replyId) {
++                    if ($replyId) {
++                        User::forgetStatistics(DB::table(Reply::TABLE)->where('id', $replyId)->value('author_id'));
++                    }
++                }
++            }
++        };
++
++        static::saved($flush);
++        static::deleted($flush);
++        if (method_exists(static::class, 'restored')) {
++            static::restored($flush);
++        }
++    }
++}
+diff --git a/app/Models/Article.php b/app/Models/Article.php
+index ad6aad1d..472418f1 100644
+--- a/app/Models/Article.php
++++ b/app/Models/Article.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Models;
+ 
++use App\Concerns\FlushesUserStatistics;
+ use App\Concerns\HasAuthor;
+ use App\Concerns\HasLikes;
+ use App\Concerns\HasSlug;
+@@ -21,6 +22,7 @@ use Spatie\Feed\FeedItem;
+ 
+ final class Article extends Model implements Feedable
+ {
++    use FlushesUserStatistics;
+     use HasAuthor;
+     use HasFactory;
+     use HasLikes;
+diff --git a/app/Models/Reply.php b/app/Models/Reply.php
+index 7ee52942..4800f929 100644
+--- a/app/Models/Reply.php
++++ b/app/Models/Reply.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Models;
+ 
++use App\Concerns\FlushesUserStatistics;
+ use App\Concerns\HasAuthor;
+ use App\Concerns\HasLikes;
+ use App\Concerns\HasMentions;
+@@ -24,6 +25,7 @@ use Illuminate\Support\Str;
+ 
+ final class Reply extends Model implements MentionAble, Spam
+ {
++    use FlushesUserStatistics;
+     use HasAuthor;
+     use HasFactory;
+     use HasLikes;
+diff --git a/app/Models/Thread.php b/app/Models/Thread.php
+index ce8a4f4a..894c2497 100644
+--- a/app/Models/Thread.php
++++ b/app/Models/Thread.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Models;
+ 
++use App\Concerns\FlushesUserStatistics;
+ use App\Concerns\HasAuthor;
+ use App\Concerns\HasLikes;
+ use App\Concerns\HasMentions;
+@@ -35,6 +36,7 @@ use Spatie\Feed\FeedItem;
+ 
+ final class Thread extends Model implements Feedable, MentionAble, ReplyAble, Spam, SubscriptionAble
+ {
++    use FlushesUserStatistics;
+     use HasAuthor;
+     use HasFactory;
+     use HasLikes;
+diff --git a/app/Models/User.php b/app/Models/User.php
+index 4683cc60..eb569e79 100644
+--- a/app/Models/User.php
++++ b/app/Models/User.php
+@@ -19,6 +19,7 @@ use Illuminate\Database\Query\JoinClause;
+ use Illuminate\Foundation\Auth\User as Authenticatable;
+ use Illuminate\Notifications\Notifiable;
+ use Illuminate\Support\Facades\Auth;
++use Illuminate\Support\Facades\Cache;
+ use Illuminate\Support\Facades\Storage;
+ use Laravel\Sanctum\HasApiTokens;
+ use Laravel\Scout\Searchable;
+@@ -283,7 +284,7 @@ final class User extends Authenticatable implements FilamentUser, MustVerifyEmai
+ 
+     public function countThreads(): int
+     {
+-        return $this->threadsRelation()->count();
++        return $this->statistics()['threads'];
+     }
+ 
+     public function countThreadsFromToday(): int
+@@ -332,7 +333,7 @@ final class User extends Authenticatable implements FilamentUser, MustVerifyEmai
+ 
+     public function countReplies(): int
+     {
+-        return $this->replyAble()->count();
++        return $this->statistics()['replies'];
+     }
+ 
+     public function replyAble(): HasMany
+@@ -370,7 +371,7 @@ final class User extends Authenticatable implements FilamentUser, MustVerifyEmai
+ 
+     public function countArticles(): int
+     {
+-        return $this->articles()->approved()->count();
++        return $this->statistics()['articles'];
+     }
+ 
+     public static function findByUsername(string $username): self
+@@ -421,7 +422,32 @@ final class User extends Authenticatable implements FilamentUser, MustVerifyEmai
+ 
+     public function countSolutions(): int
+     {
+-        return $this->replyAble()->isSolution()->count();
++        return $this->statistics()['solutions'];
++    }
++
++    /**
++     * @return array{threads: int, replies: int, solutions: int, articles: int}
++     */
++    private function statistics(): array
++    {
++        return Cache::remember(self::statisticsCacheKey($this->id), now()->addDay(), fn () => [
++            'threads' => $this->threadsRelation()->count(),
++            'replies' => $this->replyAble()->count(),
++            'solutions' => $this->replyAble()->isSolution()->count(),
++            'articles' => $this->articles()->approved()->count(),
++        ]);
++    }
++
++    public static function forgetStatistics(int|string|null ...$userIds): void
++    {
++        foreach (array_filter($userIds) as $id) {
++            Cache::forget(self::statisticsCacheKey($id));
++        }
++    }
++
++    private static function statisticsCacheKey(int|string $id): string
++    {
++        return "user.{$id}.statistics";
+     }
+ 
+     public function scopeMostSolutions(Builder $query, ?int $inLastDays = null)
+diff --git a/tests/Feature/ProfileTest.php b/tests/Feature/ProfileTest.php
+index 1bb4002e..efc5e4a8 100644
+--- a/tests/Feature/ProfileTest.php
++++ b/tests/Feature/ProfileTest.php
+@@ -72,3 +72,29 @@ test('admin buttons are shown to admin users', function () {
+     $this->get('/user/janedoe')
+         ->assertSee('Ban User');
+ });
++
++test('profile statistics are cached but refreshed when content changes', function () {
++    $user = $this->createUser();
++    $other = \App\Models\User::factory()->create();
++
++    expect([$user->countThreads(), $user->countReplies(), $user->countSolutions(), $user->countArticles()])
++        ->toBe([0, 0, 0, 0]);
++
++    $thread = \App\Models\Thread::factory()->create(['author_id' => $other->id()]);
++    $reply = \App\Models\Reply::factory()->create(['author_id' => $user->id(), 'replyable_id' => $thread->id(), 'replyable_type' => 'threads']);
++    $own = \App\Models\Thread::factory()->create(['author_id' => $user->id()]);
++
++    $fresh = fn () => \App\Models\User::find($user->id());
++    expect($fresh()->countThreads())->toBe(1)->and($fresh()->countReplies())->toBe(1);
++
++    $thread->markSolution($reply, $other);
++    expect($fresh()->countSolutions())->toBe(1);
++
++    $thread->unmarkSolution();
++    expect($fresh()->countSolutions())->toBe(0);
++
++    $article = \App\Models\Article::factory()->create(['author_id' => $user->id(), 'submitted_at' => now()]);
++    expect($fresh()->countArticles())->toBe(0);
++    $article->update(['approved_at' => now()]);
++    expect($fresh()->countArticles())->toBe(1);
++});

@@ -1,0 +1,160 @@
+diff --git a/app/Http/Controllers/Articles/AuthoredArticles.php b/app/Http/Controllers/Articles/AuthoredArticles.php
+index 963c45f3..4b43c608 100644
+--- a/app/Http/Controllers/Articles/AuthoredArticles.php
++++ b/app/Http/Controllers/Articles/AuthoredArticles.php
+@@ -10,6 +10,14 @@ use Illuminate\View\View;
+ 
+ class AuthoredArticles extends Controller
+ {
++    public const FILTERS = [
++        'all' => 'All',
++        'published' => 'Published',
++        'awaiting' => 'Awaiting approval',
++        'declined' => 'Declined',
++        'draft' => 'Draft',
++    ];
++
+     public function __construct()
+     {
+         $this->middleware([Authenticate::class, EnsureEmailIsVerified::class]);
+@@ -17,12 +25,32 @@ class AuthoredArticles extends Controller
+ 
+     public function __invoke(Request $request): View
+     {
++        $filter = $request->query('filter');
++        $filter = is_string($filter) && array_key_exists($filter, self::FILTERS) ? $filter : 'all';
++
++        $articles = $request->user()->articles();
++
++        match ($filter) {
++            'published' => $articles->published(),
++            'awaiting' => $articles->awaitingApproval(),
++            'declined' => $articles->declined(),
++            'draft' => $articles->whereNull('submitted_at')->notDeclined(),
++            'all' => null,
++        };
++
++        $articles = $articles
++            ->orderByDesc('submitted_at')
++            ->orderByDesc('created_at')
++            ->paginate(10);
++
++        if ($filter !== 'all') {
++            $articles->appends('filter', $filter);
++        }
++
+         return view('users.articles', [
+-            'articles' => $request->user()
+-                ->articles()
+-                ->orderByDesc('submitted_at')
+-                ->orderByDesc('created_at')
+-                ->paginate(10),
++            'articles' => $articles,
++            'filter' => $filter,
++            'filters' => self::FILTERS,
+         ]);
+     }
+ }
+diff --git a/resources/views/users/articles.blade.php b/resources/views/users/articles.blade.php
+index 813f316f..48b18d0a 100644
+--- a/resources/views/users/articles.blade.php
++++ b/resources/views/users/articles.blade.php
+@@ -26,12 +26,35 @@
+             </x-primary-info-panel>
+         @endunless
+ 
++        <nav aria-label="Filter articles by status" class="flex flex-wrap rounded-sm shadow-sm mb-4">
++            @foreach ($filters as $value => $label)
++                <a
++                    href="{{ route('user.articles', $value === 'all' ? [] : ['filter' => $value]) }}"
++                    aria-current="{{ $filter === $value ? 'page' : 'false' }}"
++                    @class([
++                        'flex-1 flex justify-center whitespace-nowrap font-medium px-5 py-2 border',
++                        'rounded-l' => $loop->first,
++                        'rounded-r' => $loop->last,
++                        '-ml-px' => ! $loop->first,
++                        'bg-gray-900 text-white border-gray-900 hover:bg-gray-800' => $filter === $value,
++                        'bg-white text-gray-800 border-gray-200 hover:bg-gray-100' => $filter !== $value,
++                    ])
++                >
++                    {{ $label }}
++                </a>
++            @endforeach
++        </nav>
++
+         <div class="flex flex-col gap-y-4 mb-4">
+             @forelse($articles as $article)
+                 <x-articles.overview-summary :article="$article" :mode="'edit'" :showViewCount="true"/>
+             @empty
+                 <p class="text-gray-600 text-base">
+-                    You haven't created any articles yet
++                    @if ($filter === 'all')
++                        You haven't created any articles yet
++                    @else
++                        You don't have any articles with this status
++                    @endif
+                 </p>
+             @endforelse
+         </div>
+diff --git a/tests/Feature/ArticleTest.php b/tests/Feature/ArticleTest.php
+index fcc231b3..93c5ff36 100644
+--- a/tests/Feature/ArticleTest.php
++++ b/tests/Feature/ArticleTest.php
+@@ -569,6 +569,57 @@ test('a guest cannot see articles', function () {
+         ->assertRedirect('/login');
+ });
+ 
++function createArticlesInEveryStatus($user): array
++{
++    $attributes = ['author_id' => $user->id];
++
++    return [
++        'published' => Article::factory()->create($attributes + ['title' => 'Published article', 'submitted_at' => now(), 'approved_at' => now()]),
++        'awaiting' => Article::factory()->create($attributes + ['title' => 'Awaiting article', 'submitted_at' => now()]),
++        'declined' => Article::factory()->create($attributes + ['title' => 'Declined article', 'submitted_at' => now(), 'declined_at' => now()]),
++        'draft' => Article::factory()->create($attributes + ['title' => 'Draft article', 'submitted_at' => null]),
++    ];
++}
++
++test('a user can filter their articles by status', function (string $filter) {
++    $user = $this->createUser();
++    $articles = createArticlesInEveryStatus($user);
++
++    $this->loginAs($user);
++
++    $response = $this->get("/articles/authored?filter={$filter}")->assertOk();
++
++    foreach ($articles as $status => $article) {
++        $status === $filter
++            ? $response->assertSee($article->title())
++            : $response->assertDontSee($article->title());
++    }
++})->with(['published', 'awaiting', 'declined', 'draft']);
++
++test('a user sees all their articles without a filter or with an unknown filter', function (string $query) {
++    $user = $this->createUser();
++    $articles = createArticlesInEveryStatus($user);
++
++    $this->loginAs($user);
++
++    $response = $this->get("/articles/authored{$query}")->assertOk();
++
++    foreach ($articles as $article) {
++        $response->assertSee($article->title());
++    }
++})->with(['', '?filter=all', '?filter=unknown', '?filter[]=draft']);
++
++test('pagination keeps the selected filter on authored articles', function () {
++    $user = $this->createUser();
++
++    Article::factory()->count(11)->create(['author_id' => $user->id, 'submitted_at' => null]);
++
++    $this->loginAs($user);
++
++    $this->get('/articles/authored?filter=draft')
++        ->assertSee('filter=draft&amp;page=2', false);
++});
++
+ test('users get a mail notification when their article is approved', function () {
+     Notification::fake();
+ 

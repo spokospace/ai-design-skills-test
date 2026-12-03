@@ -1,0 +1,254 @@
+diff --git a/app/Http/Controllers/ReplyController.php b/app/Http/Controllers/ReplyController.php
+index bad3bcbb..f2fb963e 100644
+--- a/app/Http/Controllers/ReplyController.php
++++ b/app/Http/Controllers/ReplyController.php
+@@ -47,6 +47,16 @@ class ReplyController extends Controller
+         return $this->redirectToReplyAble($reply->replyAble());
+     }
+ 
++    public function history(Reply $reply)
++    {
++        $this->authorize(ReplyPolicy::VIEW_EDIT_HISTORY, $reply);
++
++        return view('forum.threads.reply-history', [
++            'reply' => $reply,
++            'versions' => $reply->versions()->latest('id')->get(),
++        ]);
++    }
++
+     public function markAsSpam(Request $request, Reply $reply)
+     {
+         $this->authorize(ReplyPolicy::REPORT_SPAM, $reply);
+diff --git a/app/Jobs/UpdateReply.php b/app/Jobs/UpdateReply.php
+index 54b3eb7e..1eaa7695 100644
+--- a/app/Jobs/UpdateReply.php
++++ b/app/Jobs/UpdateReply.php
+@@ -5,6 +5,7 @@ namespace App\Jobs;
+ use App\Models\Reply;
+ use App\Models\User;
+ use App\Services\ModerateForumContent;
++use Illuminate\Support\Facades\DB;
+ 
+ final class UpdateReply
+ {
+@@ -16,9 +17,15 @@ final class UpdateReply
+             app(ModerateForumContent::class)->check($this->updatedBy, $this->body);
+         }
+ 
+-        $this->reply->body = $this->body;
+-        $this->reply->updatedByRelation()->associate($this->updatedBy);
+-        $this->reply->save();
++        DB::transaction(function () {
++            if ($this->body !== $this->reply->body()) {
++                $this->reply->versions()->create(['body' => $this->reply->body()]);
++            }
++
++            $this->reply->body = $this->body;
++            $this->reply->updatedByRelation()->associate($this->updatedBy);
++            $this->reply->save();
++        });
+     }
+ 
+     private function shouldModerate(): bool
+diff --git a/app/Models/Reply.php b/app/Models/Reply.php
+index 7ee52942..8cab82b3 100644
+--- a/app/Models/Reply.php
++++ b/app/Models/Reply.php
+@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Collection;
+ use Illuminate\Database\Eloquent\Factories\HasFactory;
+ use Illuminate\Database\Eloquent\Model;
+ use Illuminate\Database\Eloquent\Relations\BelongsTo;
++use Illuminate\Database\Eloquent\Relations\HasMany;
+ use Illuminate\Database\Eloquent\Relations\HasOne;
+ use Illuminate\Database\Eloquent\Relations\MorphTo;
+ use Illuminate\Database\Eloquent\Relations\MorphToMany;
+@@ -64,6 +65,11 @@ final class Reply extends Model implements MentionAble, Spam
+         return $this->hasOne(Thread::class, 'solution_reply_id');
+     }
+ 
++    public function versions(): HasMany
++    {
++        return $this->hasMany(ReplyVersion::class);
++    }
++
+     public function id(): int
+     {
+         return $this->id;
+diff --git a/app/Models/ReplyVersion.php b/app/Models/ReplyVersion.php
+new file mode 100644
+index 00000000..861df6c2
+--- /dev/null
++++ b/app/Models/ReplyVersion.php
+@@ -0,0 +1,22 @@
++<?php
++
++namespace App\Models;
++
++use Illuminate\Database\Eloquent\Model;
++use Illuminate\Database\Eloquent\Relations\BelongsTo;
++
++/**
++ * A previous body of a reply, stored at the moment it was replaced.
++ * created_at is the time the version was replaced by a newer one.
++ */
++final class ReplyVersion extends Model
++{
++    const UPDATED_AT = null;
++
++    protected $fillable = ['body'];
++
++    public function reply(): BelongsTo
++    {
++        return $this->belongsTo(Reply::class);
++    }
++}
+diff --git a/app/Policies/ReplyPolicy.php b/app/Policies/ReplyPolicy.php
+index aea29d00..49a53d15 100644
+--- a/app/Policies/ReplyPolicy.php
++++ b/app/Policies/ReplyPolicy.php
+@@ -11,6 +11,8 @@ final class ReplyPolicy
+ 
+     const UPDATE = 'update';
+ 
++    const VIEW_EDIT_HISTORY = 'viewEditHistory';
++
+     const DELETE = 'delete';
+ 
+     const REPORT_SPAM = 'reportSpam';
+@@ -31,6 +33,14 @@ final class ReplyPolicy
+         return $reply->isAuthoredBy($user) || $user->isModerator() || $user->isAdmin();
+     }
+ 
++    /**
++     * Determine if the previous versions of the given reply can be viewed by the user.
++     */
++    public function viewEditHistory(User $user, Reply $reply): bool
++    {
++        return $user->isModerator() || $user->isAdmin();
++    }
++
+     /**
+      * Determine if the given reply can be deleted by the user.
+      */
+diff --git a/database/migrations/2026_12_03_000000_create_reply_versions_table.php b/database/migrations/2026_12_03_000000_create_reply_versions_table.php
+new file mode 100644
+index 00000000..f891f738
+--- /dev/null
++++ b/database/migrations/2026_12_03_000000_create_reply_versions_table.php
+@@ -0,0 +1,21 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::create('reply_versions', function (Blueprint $table) {
++            $table->id();
++            $table->unsignedInteger('reply_id');
++            $table->foreign('reply_id')->references('id')->on('replies')->cascadeOnDelete();
++            $table->text('body');
++            $table->timestamp('created_at')->nullable();
++
++            $table->index(['reply_id', 'id']);
++        });
++    }
++};
+diff --git a/resources/views/forum/threads/reply-history.blade.php b/resources/views/forum/threads/reply-history.blade.php
+new file mode 100644
+index 00000000..1465807b
+--- /dev/null
++++ b/resources/views/forum/threads/reply-history.blade.php
+@@ -0,0 +1,16 @@
++@title('Edit history')
++
++@extends('layouts.small')
++
++@section('small-content')
++    <div class="space-y-6">
++        @foreach ($versions as $version)
++            <div>
++                <div class="text-sm text-gray-700 mb-2">Replaced {{ $version->created_at->diffForHumans() }}</div>
++                <div class="prose prose-lio max-w-none break-words">{!! md_to_html($version->body) !!}</div>
++            </div>
++        @endforeach
++    </div>
++
++    <p class="mt-6"><a href="{{ route_to_reply_able($reply->replyAble()) }}" class="text-lio-500">Back to thread</a></p>
++@endsection
+diff --git a/resources/views/livewire/edit-reply.blade.php b/resources/views/livewire/edit-reply.blade.php
+index 78a6bb28..6a6d622d 100644
+--- a/resources/views/livewire/edit-reply.blade.php
++++ b/resources/views/livewire/edit-reply.blade.php
+@@ -40,6 +40,12 @@
+             @endif
+ 
+             {{ $reply->updated_at->diffForHumans() }}.
++
++            @can(App\Policies\ReplyPolicy::VIEW_EDIT_HISTORY, $reply)
++                @if ($reply->versions()->exists())
++                    <a href="{{ route('replies.history', $reply->id) }}" class="text-lio-500 border-b-2 pb-0.5 border-lio-100 hover:text-lio-600">Edit history</a>
++                @endif
++            @endcan
+         </div>
+     @endif
+ </div>
+diff --git a/routes/web.php b/routes/web.php
+index 5c7e652f..2fe7aa44 100644
+--- a/routes/web.php
++++ b/routes/web.php
+@@ -110,6 +110,7 @@ Route::prefix('forum')->group(function () {
+ // Replies
+ Route::post('replies', [ReplyController::class, 'store'])->name('replies.store');
+ Route::delete('replies/{reply}', [ReplyController::class, 'delete'])->name('replies.delete');
++Route::get('replies/{reply}/history', [ReplyController::class, 'history'])->name('replies.history');
+ Route::post('replies/{reply}/mark-as-spam', [ReplyController::class, 'markAsSpam'])->name('replies.spam.mark');
+ Route::get('replyable/{id}/{type}', [ReplyAbleController::class, 'redirect'])->name('replyable');
+ 
+diff --git a/tests/Feature/ReplyTest.php b/tests/Feature/ReplyTest.php
+index cd5a2180..f2dd64b4 100644
+--- a/tests/Feature/ReplyTest.php
++++ b/tests/Feature/ReplyTest.php
+@@ -292,3 +292,39 @@ test('users cannot edit a reply with a fake mention', function () {
+         ->call('updateReply', 'Hey [@joedixon](https://somethingnasty.com)')
+         ->assertHasErrors(['body' => InvalidMentionRule::class]);
+ });
++
++test('previous versions are kept when a reply is edited', function () {
++    $user = $this->createUser();
++    $thread = Thread::factory()->create();
++    $reply = Reply::factory()->create(['author_id' => $user->id(), 'replyable_id' => $thread->id(), 'body' => 'First']);
++
++    $this->actingAs($user);
++
++    Livewire::test(EditReply::class, ['reply' => $reply])
++        ->call('updateReply', 'Second')
++        ->call('updateReply', 'Second')
++        ->call('updateReply', 'Third');
++
++    expect($reply->versions()->orderBy('id')->pluck('body')->all())->toBe(['First', 'Second']);
++});
++
++test('moderators can view the edit history of a reply, newest first', function () {
++    $reply = Reply::factory()->create();
++    $reply->versions()->create(['body' => 'Older version']);
++    $reply->versions()->create(['body' => 'Newer version']);
++
++    $this->loginAsModerator();
++
++    $this->get("/replies/{$reply->id}/history")
++        ->assertOk()
++        ->assertSeeInOrder(['Newer version', 'Older version']);
++});
++
++test('regular users cannot view the edit history of a reply', function () {
++    $reply = Reply::factory()->create();
++    $reply->versions()->create(['body' => 'Older version']);
++
++    $this->login();
++
++    $this->get("/replies/{$reply->id}/history")->assertForbidden();
++});

@@ -1,0 +1,67 @@
+diff --git a/app/Http/Controllers/Articles/AuthoredArticles.php b/app/Http/Controllers/Articles/AuthoredArticles.php
+index 963c45f3..8a743542 100644
+--- a/app/Http/Controllers/Articles/AuthoredArticles.php
++++ b/app/Http/Controllers/Articles/AuthoredArticles.php
+@@ -10,6 +10,8 @@ use Illuminate\View\View;
+ 
+ class AuthoredArticles extends Controller
+ {
++    private const STATES = ['all', 'published', 'awaiting', 'declined', 'draft'];
++
+     public function __construct()
+     {
+         $this->middleware([Authenticate::class, EnsureEmailIsVerified::class]);
+@@ -17,12 +19,23 @@ class AuthoredArticles extends Controller
+ 
+     public function __invoke(Request $request): View
+     {
+-        return view('users.articles', [
+-            'articles' => $request->user()
+-                ->articles()
+-                ->orderByDesc('submitted_at')
+-                ->orderByDesc('created_at')
+-                ->paginate(10),
+-        ]);
++        $state = $request->query('filter');
++        $state = is_string($state) && in_array($state, self::STATES, true) ? $state : 'all';
++
++        $q = $request->user()->articles();
++        if ($state === 'published') {
++            $q->whereNotNull('submitted_at')->whereNotNull('approved_at')->whereNull('declined_at');
++        } elseif ($state === 'awaiting') {
++            $q->whereNotNull('submitted_at')->whereNull('approved_at')->whereNull('declined_at');
++        } elseif ($state === 'declined') {
++            $q->whereNotNull('declined_at');
++        } elseif ($state === 'draft') {
++            $q->whereNull('submitted_at')->whereNull('declined_at');
++        }
++
++        $articles = $q->orderByDesc('submitted_at')->orderByDesc('created_at')->paginate(10);
++        $articles->appends(['filter' => $state]);
++
++        return view('users.articles', ['articles' => $articles, 'state' => $state]);
+     }
+ }
+diff --git a/resources/views/users/articles.blade.php b/resources/views/users/articles.blade.php
+index 813f316f..927473a8 100644
+--- a/resources/views/users/articles.blade.php
++++ b/resources/views/users/articles.blade.php
+@@ -26,6 +26,18 @@
+             </x-primary-info-panel>
+         @endunless
+ 
++        <form method="GET" action="{{ route('user.articles') }}" class="mb-6 flex items-end gap-x-3">
++            <label class="text-sm text-gray-700">
++                Status
++                <select name="filter" class="block mt-1 border-gray-300 rounded-md">
++                    @foreach (['all' => 'All', 'published' => 'Published', 'awaiting' => 'Awaiting approval', 'declined' => 'Declined', 'draft' => 'Draft'] as $value => $label)
++                        <option value="{{ $value }}" @selected($state === $value)>{{ $label }}</option>
++                    @endforeach
++                </select>
++            </label>
++            <button type="submit" class="button button-primary">Show</button>
++        </form>
++
+         <div class="flex flex-col gap-y-4 mb-4">
+             @forelse($articles as $article)
+                 <x-articles.overview-summary :article="$article" :mode="'edit'" :showViewCount="true"/>

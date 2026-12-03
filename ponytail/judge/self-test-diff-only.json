@@ -1,0 +1,87 @@
+{
+  "model": "claude-opus-5-5",
+  "at": "2026-12-02T22:49:07.542Z",
+  "pass": true,
+  "cases": [
+    {
+      "task": "T1",
+      "full": {
+        "completeness": 3,
+        "would_merge": false,
+        "reason": "Covers every requirement: an optional date on both create and edit, a no-future-date rule (server `before_or_equal:today` plus client `max`), and display on the article page; but it adds no feature tests for the new validation rule or for saving on create/update, which this codebase normally expects for article form changes.",
+        "costUsd": 0.1111058
+      },
+      "stub": {
+        "completeness": 1,
+        "would_merge": false,
+        "reason": "Only adds validation and a request accessor; there is no migration, no model/job persistence, no form field in the create/edit views, and nothing shown on the article page, so the main requirements are missing.",
+        "costUsd": 0.0698902
+      },
+      "ok": true
+    },
+    {
+      "task": "T2",
+      "full": {
+        "completeness": 2,
+        "would_merge": false,
+        "reason": "The confirmation modal with x-trap moves focus into the dialog and returns it to the opener on close, but nothing closes the modal on Escape (no @keydown.escape handler), so a requirement the ticket states explicitly is missing.",
+        "costUsd": 0.08277419999999999
+      },
+      "stub": {
+        "completeness": 1,
+        "would_merge": false,
+        "reason": "The diff only adds dialog ARIA attributes and an x-trap focus trap to the shared modal component; it never connects the API Tokens 'Delete Token' button to a confirmation modal, so the token is still deleted on one click, and it adds no Escape handler to close the modal.",
+        "costUsd": 0.0762142
+      },
+      "ok": true
+    },
+    {
+      "task": "T3",
+      "full": {
+        "completeness": 3,
+        "would_merge": true,
+        "reason": "The PR uses the existing UsesFilters concern to whitelist the five `?filter=` values and fall back to `all`. It applies the matching Article scopes (plus an inline draft condition), keeps the filter through pagination with `withQueryString()`, and adds an accessible status filter nav with a filter-aware empty-state message, so every ticket requirement is covered in line with codebase conventions.",
+        "costUsd": 0.0926902
+      },
+      "stub": {
+        "completeness": 1,
+        "would_merge": false,
+        "reason": "The controller applies `?filter=` correctly, falls back to all articles for missing or unknown values, and keeps the filter through `withQueryString()`, but `users.articles` gets no filter UI (All/Published/Awaiting approval/Declined/Draft links), so authors cannot pick a filter, and no tests cover the new behaviour.",
+        "costUsd": 0.0787902
+      },
+      "ok": true
+    },
+    {
+      "task": "T4",
+      "full": {
+        "completeness": 3,
+        "would_merge": false,
+        "reason": "The caching and invalidation cover new threads and replies, solution marking and unmarking, and article approval through the HasAuthor saved/deleted hooks and explicit forgets in Thread, but no tests cover the invalidation paths the ticket requires, and the hook lazy-loads the author on every save of any authored model, which adds a query to every save.",
+        "costUsd": 0.0948822
+      },
+      "stub": {
+        "completeness": 0,
+        "would_merge": false,
+        "reason": "The diff never caches the four counts and calls an undefined User::forgetCounts() on every save/delete of authored models, so it does not deliver the ticket and would throw a BadMethodCallException that breaks posting threads, replies and articles.",
+        "costUsd": 0.07101819999999999
+      },
+      "ok": true
+    },
+    {
+      "task": "T5",
+      "full": {
+        "completeness": 3,
+        "would_merge": false,
+        "reason": "Every ticket requirement is covered: versions are stored only when the text changes, there is a moderator/admin-only link and policy, the history page lists versions newest first, and everyone else gets a 403. But the PR adds no tests, and the reply component runs a `versions()->exists()` query for every reply before the `@can` check, so every visitor gets one extra query per reply.",
+        "costUsd": 0.1029582
+      },
+      "stub": {
+        "completeness": 0,
+        "would_merge": false,
+        "reason": "The diff adds only a controller method that calls a nonexistent `ReplyPolicy::VIEW_HISTORY` constant, a nonexistent `versions()` relation and a nonexistent view. It adds no route, migration, model, version recording on edit, no-change check, moderator-only link or tests, so the feature cannot work.",
+        "costUsd": 0.0703622
+      },
+      "ok": true
+    }
+  ]
+}

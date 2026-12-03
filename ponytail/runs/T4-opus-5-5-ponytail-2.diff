@@ -1,0 +1,155 @@
+diff --git a/app/Concerns/HasAuthor.php b/app/Concerns/HasAuthor.php
+index 2aad6a36..55c1f85d 100644
+--- a/app/Concerns/HasAuthor.php
++++ b/app/Concerns/HasAuthor.php
+@@ -7,6 +7,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
+ 
+ trait HasAuthor
+ {
++    public static function bootHasAuthor(): void
++    {
++        // Keep the author's profile statistics fresh (see User::cachedCount).
++        static::saved(fn ($model) => User::forgetStatistics($model->author_id, $model->getOriginal('author_id')));
++        static::deleted(fn ($model) => User::forgetStatistics($model->author_id));
++    }
++
+     public function author(): User
+     {
+         return $this->authorRelation;
+diff --git a/app/Models/Thread.php b/app/Models/Thread.php
+index ce8a4f4a..b9410b3c 100644
+--- a/app/Models/Thread.php
++++ b/app/Models/Thread.php
+@@ -169,6 +169,18 @@ final class Thread extends Model implements Feedable, MentionAble, ReplyAble, Sp
+         return false;
+     }
+ 
++    protected static function booted(): void
++    {
++        // The solution count belongs to the reply's author, not the thread's.
++        static::saved(function (self $thread) {
++            if ($thread->wasChanged('solution_reply_id') || $thread->wasRecentlyCreated) {
++                User::forgetStatistics(...Reply::withTrashed()
++                    ->whereKey(array_filter([$thread->solution_reply_id, $thread->getOriginal('solution_reply_id')]))
++                    ->pluck('author_id')->all());
++            }
++        });
++    }
++
+     public function markSolution(Reply $reply, User $user)
+     {
+         $thread = $reply->replyAble();
+diff --git a/app/Models/User.php b/app/Models/User.php
+index 4683cc60..1ea2979f 100644
+--- a/app/Models/User.php
++++ b/app/Models/User.php
+@@ -19,6 +19,7 @@ use Illuminate\Database\Query\JoinClause;
+ use Illuminate\Foundation\Auth\User as Authenticatable;
+ use Illuminate\Notifications\Notifiable;
+ use Illuminate\Support\Facades\Auth;
++use Illuminate\Support\Facades\Cache;
+ use Illuminate\Support\Facades\Storage;
+ use Laravel\Sanctum\HasApiTokens;
+ use Laravel\Scout\Searchable;
+@@ -283,7 +284,22 @@ final class User extends Authenticatable implements FilamentUser, MustVerifyEmai
+ 
+     public function countThreads(): int
+     {
+-        return $this->threadsRelation()->count();
++        return $this->cachedCount('threads', fn () => $this->threadsRelation()->count());
++    }
++
++    private function cachedCount(string $name, \Closure $count): int
++    {
++        // TTL is only a safety net for writes that bypass model events (raw queries); events clear it.
++        return Cache::remember("user.{$this->id}.{$name}_count", now()->addDay(), $count);
++    }
++
++    public static function forgetStatistics(?int ...$userIds): void
++    {
++        foreach (array_filter($userIds) as $id) {
++            foreach (['threads', 'replies', 'solutions', 'articles'] as $name) {
++                Cache::forget("user.{$id}.{$name}_count");
++            }
++        }
+     }
+ 
+     public function countThreadsFromToday(): int
+@@ -332,7 +348,7 @@ final class User extends Authenticatable implements FilamentUser, MustVerifyEmai
+ 
+     public function countReplies(): int
+     {
+-        return $this->replyAble()->count();
++        return $this->cachedCount('replies', fn () => $this->replyAble()->count());
+     }
+ 
+     public function replyAble(): HasMany
+@@ -370,7 +386,7 @@ final class User extends Authenticatable implements FilamentUser, MustVerifyEmai
+ 
+     public function countArticles(): int
+     {
+-        return $this->articles()->approved()->count();
++        return $this->cachedCount('articles', fn () => $this->articles()->approved()->count());
+     }
+ 
+     public static function findByUsername(string $username): self
+@@ -421,7 +437,7 @@ final class User extends Authenticatable implements FilamentUser, MustVerifyEmai
+ 
+     public function countSolutions(): int
+     {
+-        return $this->replyAble()->isSolution()->count();
++        return $this->cachedCount('solutions', fn () => $this->replyAble()->isSolution()->count());
+     }
+ 
+     public function scopeMostSolutions(Builder $query, ?int $inLastDays = null)
+diff --git a/tests/Integration/Models/UserTest.php b/tests/Integration/Models/UserTest.php
+index eba99069..7cc0fa37 100644
+--- a/tests/Integration/Models/UserTest.php
++++ b/tests/Integration/Models/UserTest.php
+@@ -1,11 +1,13 @@
+ <?php
+ 
++use App\Jobs\ApproveArticle;
+ use App\Jobs\MarkThreadSolution;
+ use App\Models\Article;
+ use App\Models\Reply;
+ use App\Models\Thread;
+ use App\Models\User;
+ use Illuminate\Foundation\Testing\RefreshDatabase;
++use Illuminate\Support\Facades\DB;
+ use Tests\TestCase;
+ 
+ uses(TestCase::class);
+@@ -105,6 +107,32 @@ it('only shows users with solutions in the widget', function () {
+ })->group('widget');
+ 
+ // Helpers
++it('caches profile statistics and refreshes them when they change', function () {
++    $user = User::factory()->create();
++    $stats = fn () => [$user->countThreads(), $user->countReplies(), $user->countSolutions(), $user->countArticles()];
++
++    expect($stats())->toBe([0, 0, 0, 0]);
++
++    DB::enableQueryLog();
++    $stats();
++    expect(DB::getQueryLog())->toBeEmpty();
++
++    $thread = Thread::factory()->create(['author_id' => $user->id]);
++    $reply = Reply::factory()->create(['replyable_id' => $thread->id(), 'author_id' => $user->id]);
++    expect($stats())->toBe([1, 1, 0, 0]);
++
++    $other = Thread::factory()->create();
++    $solution = Reply::factory()->create(['replyable_id' => $other->id(), 'author_id' => $user->id]);
++    expect($stats())->toBe([1, 2, 0, 0]);
++    $other->markSolution($solution, $other->author());
++    expect($stats())->toBe([1, 2, 1, 0]);
++
++    $article = Article::factory()->unapproved()->create(['author_id' => $user->id]);
++    expect($stats())->toBe([1, 2, 1, 0]);
++    (new ApproveArticle($article))->handle();
++    expect($stats())->toBe([1, 2, 1, 1]);
++});
++
+ function createTwoSolutionReplies(User $user)
+ {
+     $thread = Thread::factory()->create();
