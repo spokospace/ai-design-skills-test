@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spółdzielnia Mieszkaniowa „Słoneczne Wzgórze” — strona główna</title>
+<meta name="description" content="Ogłoszenia, dokumenty, godziny pracy biura i całodobowe pogotowie awaryjne Spółdzielni Mieszkaniowej „Słoneczne Wzgórze”. Strona demonstracyjna.">
+<style>
+  :root{
+    --pine:#143c31;
+    --pine-2:#1d5747;
+    --pine-3:#2a6b57;
+    --cream:#fff7e8;
+    --paper:#fffdf8;
+    --sun:#f4b41a;
+    --sun-dark:#9a6700;
+    --sun-soft:#fdeec3;
+    --mint:#dcefe6;
+    --ink:#1c2b26;
+    --muted:#4d6159;
+    --line:#e0d6bf;
+    --line-2:#cfc3a5;
+    --red:#b42318;
+    --red-dark:#8f1b12;
+    --red-soft:#fdf0ee;
+    --radius:8px;
+    --shadow:0 1px 2px rgba(20,60,49,.07),0 10px 30px rgba(20,60,49,.08);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  html.large-text{font-size:18px}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:Inter,Manrope,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:1.125rem;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  img,svg{display:block;max-width:100%}
+  a{color:var(--pine-2);text-underline-offset:3px}
+  a:hover{color:var(--pine)}
+  :focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:2px}
+  .container{width:min(1180px,100% - 3rem);margin-inline:auto}
+  .skip-link{
+    position:absolute;left:1rem;top:-4rem;z-index:100;
+    background:var(--pine);color:#fff;padding:.8rem 1.2rem;border-radius:0 0 var(--radius) var(--radius);
+    font-weight:700;transition:top .15s ease;
+  }
+  .skip-link:focus{top:0;color:#fff}
+
+  /* ---------- pasek awaryjny ---------- */
+  .utility{background:var(--pine);color:#eaf4ef;font-size:1rem}
+  .utility .container{
+    display:flex;flex-wrap:wrap;align-items:center;gap:.35rem 1.6rem;
+    padding-block:.55rem;
+  }
+  .utility .alarm{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .8rem;margin-right:auto}
+  .utility .alarm strong{color:#fff}
+  .utility a{color:#fff;font-weight:800;text-decoration:none;white-space:nowrap}
+  .utility a:hover{text-decoration:underline}
+  .utility .alarm a{font-size:1.2rem;letter-spacing:.02em}
+  .dot{width:.65rem;height:.65rem;border-radius:50%;background:var(--sun);flex:none}
+  .text-size-btn{
+    font:inherit;font-size:.95rem;font-weight:700;cursor:pointer;
+    background:transparent;color:#fff;border:2px solid rgba(255,255,255,.55);
+    border-radius:6px;padding:.35rem .8rem;min-height:2.75rem;
+  }
+  .text-size-btn:hover{border-color:#fff}
+  .text-size-btn[aria-pressed="true"]{background:var(--sun);border-color:var(--sun);color:var(--pine)}
+
+  /* ---------- nagłówek ---------- */
+  header.site{
+    position:sticky;top:0;z-index:50;
+    background:rgba(255,253,248,.97);
+    border-bottom:1px solid var(--line);
+  }
+  .site .container{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 2rem;padding-block:.7rem}
+  .brand{display:flex;align-items:center;gap:.85rem;text-decoration:none;color:var(--ink);margin-right:auto}
+  .brand:hover{color:var(--ink)}
+  .brand-mark{width:52px;height:52px;flex:none}
+  .brand-name{line-height:1.15}
+  .brand-name small{display:block;font-size:.82rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .brand-name strong{display:block;font-size:1.45rem;font-weight:850;letter-spacing:-.02em;color:var(--pine)}
+  nav.main{display:flex;flex-wrap:wrap;gap:.25rem}
+  nav.main a{
+    display:inline-flex;align-items:center;min-height:3rem;padding:.55rem .95rem;
+    color:var(--ink);text-decoration:none;font-weight:700;border-radius:6px;
+  }
+  nav.main a:hover{background:var(--mint);color:var(--pine)}
+  nav.main a.nav-cta{background:var(--pine);color:#fff}
+  nav.main a.nav-cta:hover{background:var(--pine-2);color:#fff}
+
+  /* ---------- hero ---------- */
+  .hero{background:var(--cream);border-bottom:1px solid var(--line);overflow:hidden}
+  .hero .container{
+    display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
+    gap:3rem;align-items:center;padding-block:3.6rem 3.2rem;
+  }
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:.6rem;margin:0 0 1.1rem;
+    font-size:.88rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--sun-dark);
+  }
+  .eyebrow::before{content:"";width:2rem;height:3px;background:var(--sun)}
+  h1{
+    margin:0 0 1.1rem;font-size:clamp(2.35rem,5.2vw,3.9rem);line-height:1.06;
+    letter-spacing:-.03em;font-weight:850;color:var(--pine);text-wrap:balance;
+  }
+  h1 .hl{box-shadow:inset 0 -.32em 0 var(--sun-soft)}
+  .lead{margin:0 0 1.8rem;font-size:1.28rem;line-height:1.5;color:#33473f;max-width:34rem}
+  .hero-actions{display:flex;flex-wrap:wrap;gap:.8rem}
+  .btn{
+    display:inline-flex;align-items:center;gap:.65rem;min-height:3.6rem;
+    padding:.85rem 1.5rem;border-radius:var(--radius);border:2px solid var(--pine);
+    font-weight:800;font-size:1.12rem;text-decoration:none;line-height:1.25;
+  }
+  .btn svg{width:1.35rem;height:1.35rem;flex:none}
+  .btn-red{background:var(--red);border-color:var(--red);color:#fff}
+  .btn-red:hover{background:var(--red-dark);border-color:var(--red-dark);color:#fff}
+  .btn-ghost{background:transparent;color:var(--pine)}
+  .btn-ghost:hover{background:var(--mint);color:var(--pine)}
+  .btn small{display:block;font-weight:600;font-size:.92rem;opacity:.92}
+  .hero-note{margin:1.2rem 0 0;color:var(--muted);font-size:1.02rem;display:flex;gap:.55rem;align-items:flex-start}
+  .hero-note svg{width:1.25rem;height:1.25rem;flex:none;margin-top:.15rem;color:var(--pine-3)}
+  .hero-note strong{color:var(--ink)}
+  .hero-art{position:relative}
+  .hero-art .frame{border:1px solid var(--line-2);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);background:var(--mint)}
+  .hero-art figcaption{
+    position:absolute;left:1rem;bottom:1rem;
+    background:var(--paper);border:1px solid var(--line);border-radius:6px;
+    padding:.5rem .9rem;font-weight:700;font-size:.98rem;color:var(--pine);
+  }
+  figure{margin:0}
+
+  /* ---------- sekcje ---------- */
+  section{padding-block:3.6rem}
+  section.alt{background:var(--cream);border-block:1px solid var(--line)}
+  .section-head{max-width:46rem;margin-bottom:2rem}
+  .section-head h2{
+    margin:0 0 .6rem;font-size:clamp(1.9rem,3.6vw,2.6rem);line-height:1.12;
+    letter-spacing:-.025em;font-weight:850;color:var(--pine);
+  }
+  .section-head p{margin:0;color:var(--muted);font-size:1.15rem}
+
+  /* szybkie sprawy */
+  .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-top:-.4rem}
+  .quick a{
+    display:flex;flex-direction:column;gap:.45rem;padding:1.35rem 1.3rem 1.2rem;
+    background:var(--paper);border:1px solid var(--line);border-top:5px solid var(--pine-3);
+    border-radius:var(--radius);text-decoration:none;color:var(--ink);min-height:9.5rem;
+  }
+  .quick a:hover{border-color:var(--line-2);box-shadow:var(--shadow);color:var(--ink)}
+  .quick a.alarm{border-top-color:var(--red);background:var(--red-soft)}
+  .quick svg{width:2rem;height:2rem;color:var(--pine-2)}
+  .quick a.alarm svg{color:var(--red)}
+  .quick strong{font-size:1.28rem;line-height:1.25;color:var(--pine)}
+  .quick a.alarm strong{color:var(--red-dark)}
+  .quick span{color:var(--muted);font-size:1.02rem;line-height:1.45}
+  .quick .go{margin-top:auto;font-weight:800;color:var(--pine-2)}
+  .quick a.alarm .go{color:var(--red)}
+
+  /* ogłoszenia */
+  .notices{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+  .notice{
+    display:flex;flex-direction:column;background:var(--paper);
+    border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+  }
+  .notice-top{
+    display:flex;align-items:center;gap:1rem;padding:1rem 1.3rem;
+    background:var(--mint);border-bottom:1px solid var(--line);
+  }
+  .notice.urgent .notice-top{background:var(--sun-soft)}
+  .notice-date{line-height:1.05;color:var(--pine)}
+  .notice-date b{display:block;font-size:1.9rem;font-weight:850;letter-spacing:-.02em}
+  .notice-date span{font-size:.95rem;font-weight:700}
+  .tag{
+    margin-left:auto;font-size:.85rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+    background:var(--pine);color:#fff;border-radius:999px;padding:.32rem .8rem;text-align:center;
+  }
+  .notice.urgent .tag{background:var(--sun-dark)}
+  .notice-body{padding:1.2rem 1.3rem 1.35rem}
+  .notice-body h3{margin:0 0 .5rem;font-size:1.32rem;line-height:1.3;color:var(--pine)}
+  .notice-body p{margin:0;color:#3c5047}
+  .notice-body .when{margin-top:.8rem;font-weight:800;color:var(--ink)}
+
+  /* dokumenty */
+  .doc-tools{display:grid;grid-template-columns:minmax(0,42rem);gap:1rem;margin-bottom:1.2rem}
+  .search label{display:block;font-weight:800;color:var(--pine);margin-bottom:.45rem;font-size:1.1rem}
+  .search-row{display:flex}
+  .search input{
+    flex:1;min-width:0;font:inherit;font-size:1.15rem;color:var(--ink);
+    padding:.95rem 1.1rem;border:2px solid var(--pine-3);border-right:0;
+    border-radius:var(--radius) 0 0 var(--radius);background:#fff;min-height:3.8rem;
+  }
+  .search input::placeholder{color:#71837b}
+  .search button{
+    font:inherit;font-weight:800;font-size:1.1rem;cursor:pointer;
+    background:var(--pine);color:#fff;border:2px solid var(--pine);
+    border-radius:0 var(--radius) var(--radius) 0;padding:.95rem 1.5rem;min-height:3.8rem;
+  }
+  .search button:hover{background:var(--pine-2)}
+  .chips{display:flex;flex-wrap:wrap;gap:.55rem}
+  .chip{
+    font:inherit;font-size:1.02rem;font-weight:700;cursor:pointer;min-height:3.2rem;
+    padding:.65rem 1.15rem;border-radius:999px;border:2px solid var(--pine-3);
+    background:transparent;color:var(--pine);
+  }
+  .chip:hover{background:var(--mint)}
+  .chip[aria-pressed="true"]{background:var(--pine);border-color:var(--pine);color:#fff}
+  .doc-count{margin:0 0 .8rem;color:var(--muted);font-size:1.02rem}
+  .doc-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--paper)}
+  .doc-list li+li{border-top:1px solid var(--line)}
+  .doc{
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1.1rem;align-items:center;
+    padding:1.05rem 1.3rem;text-decoration:none;color:var(--ink);
+  }
+  .doc:hover{background:var(--cream);color:var(--ink)}
+  .doc-icon{
+    width:3rem;height:3rem;border-radius:6px;background:var(--mint);color:var(--pine);
+    display:grid;place-items:center;font-size:.78rem;font-weight:850;letter-spacing:.06em;
+  }
+  .doc-cat{font-size:.86rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--sun-dark)}
+  .doc-title{display:block;font-size:1.22rem;font-weight:750;line-height:1.35;color:var(--pine)}
+  .doc-meta{display:block;color:var(--muted);font-size:1rem}
+  .doc-open{
+    display:inline-flex;align-items:center;gap:.45rem;font-weight:800;color:var(--pine-2);
+    border:2px solid var(--pine-3);border-radius:6px;padding:.6rem 1rem;white-space:nowrap;min-height:3rem;
+  }
+  .doc:hover .doc-open{background:var(--pine);border-color:var(--pine);color:#fff}
+  .doc-empty{
+    display:none;padding:1.6rem;border:1px dashed var(--line-2);border-radius:var(--radius);
+    background:var(--cream);font-size:1.12rem;
+  }
+  .doc-empty.show{display:block}
+  .legal-note{margin:1rem 0 0;color:var(--muted);font-size:1rem;max-width:56rem}
+  .demo-note{margin:.6rem 0 0;font-weight:700;color:var(--red-dark);min-height:1.5em}
+
+  /* osiedla */
+  .estates{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+  .estate{border-radius:var(--radius);padding:1.8rem;color:#fff;position:relative;overflow:hidden}
+  .estate.sun{background:var(--pine)}
+  .estate.forest{background:var(--pine-2)}
+  .estate h3{margin:0 0 .5rem;font-size:1.7rem;letter-spacing:-.02em}
+  .estate p{margin:0;color:#d9ebe2;max-width:26rem}
+  .estate .estate-mark{position:absolute;right:1.2rem;top:1.2rem;width:64px;height:64px;opacity:.95}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1rem}
+  .stat{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:1.2rem 1.3rem}
+  .stat b{display:block;font-size:2.2rem;line-height:1.05;color:var(--pine);letter-spacing:-.02em}
+  .stat span{color:var(--muted);font-weight:600}
+
+  /* kontakt */
+  .contact-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:1rem;align-items:stretch}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:1.7rem}
+  .card h3{margin:0 0 1rem;font-size:1.5rem;color:var(--pine);letter-spacing:-.02em}
+  .status{
+    display:inline-flex;align-items:center;gap:.55rem;font-weight:800;
+    background:var(--mint);color:var(--pine);border-radius:999px;padding:.45rem 1rem;margin-bottom:1.1rem;
+  }
+  .status .dot{background:var(--pine-3)}
+  .status.closed{background:var(--sun-soft);color:#6d4a00}
+  .status.closed .dot{background:var(--sun-dark)}
+  table.hours{width:100%;border-collapse:collapse;font-size:1.12rem}
+  table.hours th,table.hours td{padding:.65rem 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  table.hours th{font-weight:700;padding-right:1rem}
+  table.hours td{font-weight:800;color:var(--pine);white-space:nowrap;text-align:right}
+  table.hours tr:last-child th,table.hours tr:last-child td{border-bottom:0}
+  .contact-lines{margin:1.2rem 0 0;padding:0;list-style:none;display:grid;gap:.7rem;font-size:1.14rem}
+  .contact-lines li{display:flex;flex-wrap:wrap;gap:.3rem .8rem}
+  .contact-lines .k{color:var(--muted);min-width:7.5rem}
+  .contact-lines a{font-weight:800}
+  .alarm-card{
+    background:var(--red);color:#fff;border-radius:var(--radius);padding:1.7rem;
+    display:flex;flex-direction:column;
+  }
+  .alarm-card h3{margin:0 0 .6rem;font-size:1.6rem;letter-spacing:-.02em}
+  .alarm-card p{margin:0 0 1.3rem;color:#ffe3de;font-size:1.12rem}
+  .alarm-number{
+    margin-top:auto;display:block;background:#fff;color:var(--red-dark);text-decoration:none;
+    border-radius:var(--radius);padding:1.05rem 1.3rem;text-align:center;
+  }
+  .alarm-number small{display:block;font-weight:700;font-size:1rem}
+  .alarm-number b{display:block;font-size:clamp(1.7rem,4.5vw,2.3rem);letter-spacing:.01em;line-height:1.15}
+  .alarm-number:hover{color:var(--red-dark);background:var(--sun-soft)}
+
+  /* stopka */
+  footer{background:var(--pine);color:#cfe2d8;padding-block:2.6rem 2.2rem}
+  footer .cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(0,1fr);gap:2rem}
+  footer h3{margin:0 0 .8rem;color:#fff;font-size:1.25rem}
+  footer p{margin:0 0 .5rem}
+  footer a{color:#fff;font-weight:700}
+  footer ul{list-style:none;margin:0;padding:0;display:grid;gap:.45rem}
+  footer ul a{display:inline-flex;min-height:2.6rem;align-items:center}
+  .disclaimer{
+    margin-top:2rem;padding:1.1rem 1.3rem;border:2px solid var(--sun);border-radius:var(--radius);
+    background:rgba(244,180,26,.12);color:#fff;font-size:1.08rem;
+  }
+  .disclaimer strong{color:var(--sun)}
+
+  /* dolny pasek na telefon */
+  .mobile-alarm{display:none}
+
+  @media (max-width:1020px){
+    .quick{grid-template-columns:repeat(2,1fr)}
+    .notices{grid-template-columns:1fr}
+    .notice{flex-direction:row}
+    .notice-top{flex-direction:column;align-items:flex-start;justify-content:center;min-width:9.5rem;border-bottom:0;border-right:1px solid var(--line)}
+    .tag{margin-left:0}
+  }
+  @media (max-width:880px){
+    .hero .container{grid-template-columns:1fr;gap:2rem;padding-block:2.4rem}
+    .doc-tools{grid-template-columns:1fr}
+    .contact-grid{grid-template-columns:1fr}
+    footer .cols{grid-template-columns:1fr}
+  }
+  @media (max-width:720px){
+    body{padding-bottom:5.4rem}
+    .container{width:calc(100% - 2.2rem)}
+    section{padding-block:2.6rem}
+    .brand-name strong{font-size:1.28rem}
+    .brand-mark{width:46px;height:46px}
+    header.site{position:static}
+    nav.main{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
+    nav.main a{justify-content:center;text-align:center;padding:.5rem .6rem;border:1px solid var(--line);background:var(--paper)}
+    .utility .dot{display:none}
+    .utility .container{gap:.5rem .8rem;padding-block:.6rem}
+    .utility .alarm{flex:1 1 11rem;font-size:.98rem}
+    .utility .alarm a{font-size:1.12rem}
+    .text-size-btn{align-self:center}
+    .hero-actions .btn{width:100%;justify-content:center;text-align:center}
+    .quick{grid-template-columns:1fr}
+    .quick a{min-height:0}
+    .notice{flex-direction:column}
+    .notice-top{flex-direction:row;align-items:center;min-width:0;border-right:0;border-bottom:1px solid var(--line)}
+    .tag{margin-left:auto}
+    .doc{grid-template-columns:auto minmax(0,1fr);gap:.9rem;padding:1rem}
+    .doc-open{grid-column:2;justify-self:start}
+    .estates{grid-template-columns:1fr}
+    .stats{grid-template-columns:1fr}
+    .estate .estate-mark{width:48px;height:48px}
+    .mobile-alarm{
+      display:flex;align-items:center;gap:.8rem;position:fixed;left:0;right:0;bottom:0;z-index:60;
+      background:var(--red);color:#fff;text-decoration:none;
+      padding:.8rem 1.1rem calc(.8rem + env(safe-area-inset-bottom));
+      box-shadow:0 -4px 18px rgba(0,0,0,.22);
+    }
+    .mobile-alarm svg{width:1.7rem;height:1.7rem;flex:none}
+    .mobile-alarm small{display:block;font-weight:700;line-height:1.2}
+    .mobile-alarm b{display:block;font-size:1.45rem;line-height:1.15;letter-spacing:.01em}
+    .mobile-alarm .call{
+      margin-left:auto;background:#fff;color:var(--red-dark);font-weight:850;
+      border-radius:6px;padding:.7rem 1.1rem;white-space:nowrap;
+    }
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none!important}
+  }
+  @media print{
+    .utility,header.site,.mobile-alarm,.doc-tools{display:none}
+    body{padding-bottom:0;font-size:12pt}
+    section{padding-block:1.2rem}
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#tresc">Przejdź do treści strony</a>
+
+<div class="utility">
+  <div class="container">
+    <p class="alarm" style="margin:0">
+      <span class="dot" aria-hidden="true"></span>
+      <span><strong>Pogotowie awaryjne</strong> (woda, gaz, winda) — całą dobę:</span>
+      <a href="tel:+48000000999">+48 000 000 999</a>
+    </p>
+    <button class="text-size-btn" id="textSizeBtn" type="button" aria-pressed="false">Większy tekst</button>
+  </div>
+</div>
+
+<header class="site">
+  <div class="container">
+    <a class="brand" href="#" aria-label="Spółdzielnia Mieszkaniowa Słoneczne Wzgórze — strona główna">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <circle cx="32" cy="26" r="13" fill="#f4b41a"/>
+        <path d="M4 52 L24 34 L36 44 L46 36 L60 52 Z" fill="#143c31"/>
+        <rect x="14" y="42" width="10" height="10" fill="#fff7e8"/>
+        <rect x="40" y="42" width="10" height="10" fill="#fff7e8"/>
+        <rect x="17" y="45" width="4" height="4" fill="#f4b41a"/>
+        <rect x="43" y="45" width="4" height="4" fill="#f4b41a"/>
+      </svg>
+      <span class="brand-name">
+        <small>Spółdzielnia Mieszkaniowa</small>
+        <strong>Słoneczne Wzgórze</strong>
+      </span>
+    </a>
+    <nav class="main" aria-label="Menu główne">
+      <a href="#ogloszenia">Ogłoszenia</a>
+      <a href="#dokumenty">Dokumenty</a>
+      <a href="#osiedla">Nasze osiedla</a>
+      <a class="nav-cta" href="#kontakt">Kontakt i godziny biura</a>
+    </nav>
+  </div>
+</header>
+
+<main id="tresc">
+  <div class="hero">
+    <div class="container">
+      <div>
+        <p class="eyebrow">Osiedla Słoneczne Wzgórze i Przylesie</p>
+        <h1>Wszystko, co ważne w&nbsp;Twoim budynku, <span class="hl">w&nbsp;jednym miejscu</span></h1>
+        <p class="lead">Ogłoszenia o przerwach i przeglądach, dokumenty spółdzielni oraz kontakt do biura — bez szukania po klatkach schodowych.</p>
+        <div class="hero-actions">
+          <a class="btn btn-red" href="tel:+48000000999">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.08 4.18 2 2 0 0 1 4.06 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <span>Pogotowie awaryjne<small>+48 000 000 999 — całą dobę</small></span>
+          </a>
+          <a class="btn btn-ghost" href="#ogloszenia">Zobacz ogłoszenia</a>
+        </div>
+        <p class="hero-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          <span class="office-status"><strong>Biuro spółdzielni:</strong> poniedziałek 10:00–18:00, wtorek–piątek 7:30–15:30.</span>
+        </p>
+      </div>
+      <figure class="hero-art">
+        <div class="frame">
+          <svg viewBox="0 0 640 500" role="img" aria-label="Ilustracja: budynki mieszkalne na wzgórzu, słońce i sosny osiedla Przylesie">
+            <rect width="640" height="500" fill="#dcefe6"/>
+            <g stroke="#f4b41a" stroke-width="7" stroke-linecap="round">
+              <line x1="512" y1="18" x2="512" y2="44"/><line x1="580" y1="46" x2="562" y2="64"/>
+              <line x1="606" y1="112" x2="580" y2="112"/><line x1="444" y1="46" x2="462" y2="64"/>
+              <line x1="418" y1="112" x2="444" y2="112"/>
+            </g>
+            <circle cx="512" cy="112" r="52" fill="#f4b41a"/>
+            <path d="M0 372 Q160 300 340 356 T640 330 V500 H0 Z" fill="#2a6b57"/>
+            <path d="M0 430 Q220 372 430 420 T640 404 V500 H0 Z" fill="#143c31"/>
+            <!-- budynek lewy -->
+            <g>
+              <rect x="86" y="196" width="128" height="196" fill="#fffdf8"/>
+              <path d="M74 200 L150 148 L226 200 Z" fill="#143c31"/>
+              <g fill="#f4b41a">
+                <rect x="106" y="224" width="22" height="26"/><rect x="172" y="224" width="22" height="26"/>
+                <rect x="106" y="272" width="22" height="26"/><rect x="139" y="320" width="22" height="26"/>
+              </g>
+              <g fill="#b9d4c7">
+                <rect x="139" y="224" width="22" height="26"/><rect x="139" y="272" width="22" height="26"/>
+                <rect x="172" y="272" width="22" height="26"/><rect x="106" y="320" width="22" height="26"/>
+                <rect x="172" y="320" width="22" height="26"/>
+              </g>
+              <rect x="139" y="356" width="22" height="36" fill="#143c31"/>
+            </g>
+            <!-- budynek środkowy -->
+            <g>
+              <rect x="258" y="150" width="150" height="252" fill="#fff7e8"/>
+              <path d="M244 154 L333 94 L422 154 Z" fill="#1d5747"/>
+              <g fill="#f4b41a">
+                <rect x="282" y="182" width="24" height="28"/><rect x="356" y="182" width="24" height="28"/>
+                <rect x="319" y="232" width="24" height="28"/><rect x="282" y="282" width="24" height="28"/>
+                <rect x="356" y="332" width="24" height="28"/>
+              </g>
+              <g fill="#b9d4c7">
+                <rect x="319" y="182" width="24" height="28"/><rect x="282" y="232" width="24" height="28"/>
+                <rect x="356" y="232" width="24" height="28"/><rect x="319" y="282" width="24" height="28"/>
+                <rect x="356" y="282" width="24" height="28"/><rect x="282" y="332" width="24" height="28"/>
+                <rect x="319" y="332" width="24" height="28"/>
+              </g>
+              <rect x="320" y="364" width="26" height="38" fill="#143c31"/>
+            </g>
+            <!-- budynek prawy -->
+            <g>
+              <rect x="452" y="226" width="112" height="158" fill="#fffdf8"/>
+              <path d="M442 230 L508 184 L574 230 Z" fill="#143c31"/>
+              <g fill="#f4b41a">
+                <rect x="472" y="252" width="20" height="24"/><rect x="524" y="300" width="20" height="24"/>
+              </g>
+              <g fill="#b9d4c7">
+                <rect x="524" y="252" width="20" height="24"/><rect x="472" y="300" width="20" height="24"/>
+              </g>
+              <rect x="498" y="348" width="20" height="36" fill="#143c31"/>
+            </g>
+            <!-- sosny Przylesia -->
+            <g fill="#143c31">
+              <path d="M44 420 L66 356 L88 420 Z"/><rect x="62" y="416" width="8" height="20"/>
+              <path d="M584 428 L608 358 L632 428 Z"/><rect x="604" y="424" width="8" height="20"/>
+              <path d="M224 446 L242 394 L260 446 Z"/><rect x="238" y="442" width="7" height="16"/>
+            </g>
+            <path d="M300 500 Q330 452 333 404 L352 404 Q356 452 386 500 Z" fill="#fdeec3"/>
+          </svg>
+        </div>
+        <figcaption>6 budynków · 412 mieszkań · 2 osiedla</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <section aria-labelledby="sprawy-h" style="padding-bottom:0">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Najczęściej szukane</p>
+        <h2 id="sprawy-h">Załatw sprawę</h2>
+      </div>
+      <div class="quick">
+        <a class="alarm" href="tel:+48000000999">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <strong>Awaria: woda, gaz, winda</strong>
+          <span>Pogotowie awaryjne działa całą dobę, także w święta.</span>
+          <span class="go">Zadzwoń: +48 000 000 999</span>
+        </a>
+        <a href="#kontakt">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          <strong>Godziny pracy biura</strong>
+          <span>Poniedziałek do 18:00, w pozostałe dni robocze od 7:30.</span>
+          <span class="go">Zobacz godziny i adres →</span>
+        </a>
+        <a href="#ogloszenia">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+          <strong>Ogłoszenia</strong>
+          <span>Przerwy w dostawie wody, przeglądy i walne zgromadzenie.</span>
+          <span class="go">Przeczytaj ogłoszenia →</span>
+        </a>
+        <a href="#dokumenty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg>
+          <strong>Dokumenty spółdzielni</strong>
+          <span>Statut, regulaminy, uchwały, protokoły i sprawozdania.</span>
+          <span class="go">Znajdź dokument →</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section id="ogloszenia" aria-labelledby="ogloszenia-h">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Komunikaty dla mieszkańców</p>
+        <h2 id="ogloszenia-h">Ogłoszenia</h2>
+        <p>Najważniejsze informacje o pracach i zmianach w budynkach obu osiedli.</p>
+      </div>
+      <div class="notices">
+        <article class="notice urgent">
+          <div class="notice-top">
+            <p class="notice-date" style="margin:0"><b>3</b><span>grudnia 2026</span></p>
+            <span class="tag">Przerwa w wodzie</span>
+          </div>
+          <div class="notice-body">
+            <h3>Przerwa w dostawie zimnej wody — Przylesie 4</h3>
+            <p>W czwartek 3 grudnia 2026 r. w budynku Przylesie 4 nie będzie zimnej wody. Prosimy o wcześniejsze zgromadzenie zapasu wody do celów domowych.</p>
+            <p class="when">Godziny przerwy: 8:00–14:00</p>
+          </div>
+        </article>
+        <article class="notice">
+          <div class="notice-top">
+            <p class="notice-date" style="margin:0"><b>7–18</b><span>grudnia 2026</span></p>
+            <span class="tag">Przeglądy</span>
+          </div>
+          <div class="notice-body">
+            <h3>Roczne przeglądy instalacji gazowej</h3>
+            <p>Od 7 do 18 grudnia 2026 r. we wszystkich budynkach odbędą się roczne przeglądy instalacji gazowej. Prosimy o udostępnienie mieszkań w wyznaczonym terminie.</p>
+            <p class="when">Harmonogram dla każdego budynku wisi na klatce schodowej.</p>
+          </div>
+        </article>
+        <article class="notice">
+          <div class="notice-top">
+            <p class="notice-date" style="margin:0"><b>24 i 31</b><span>grudnia 2026</span></p>
+            <span class="tag">Biuro</span>
+          </div>
+          <div class="notice-body">
+            <h3>Biuro nieczynne w Wigilię i Sylwestra</h3>
+            <p>W czwartek 24 grudnia oraz w czwartek 31 grudnia 2026 r. biuro spółdzielni będzie nieczynne. W sprawach awaryjnych działa pogotowie awaryjne.</p>
+            <p class="when">Pogotowie awaryjne: <a href="tel:+48000000999">+48 000 000 999</a></p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" id="dokumenty" aria-labelledby="dokumenty-h">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Statut, regulaminy, uchwały, protokoły</p>
+        <h2 id="dokumenty-h">Dokumenty spółdzielni</h2>
+        <p>Wpisz nazwę dokumentu albo wybierz kategorię, aby szybko znaleźć potrzebny plik.</p>
+      </div>
+
+      <div class="doc-tools">
+        <form class="search" id="docSearchForm" role="search">
+          <label for="docSearch">Szukaj dokumentu</label>
+          <div class="search-row">
+            <input id="docSearch" type="search" placeholder="np. wodomierzy, statut, lustracji…" autocomplete="off">
+            <button type="submit">Szukaj</button>
+          </div>
+        </form>
+        <div class="chips" role="group" aria-label="Kategorie dokumentów">
+          <button class="chip" type="button" data-filter="all" aria-pressed="true">Wszystkie</button>
+          <button class="chip" type="button" data-filter="statut" aria-pressed="false">Statut i regulaminy</button>
+          <button class="chip" type="button" data-filter="uchwaly" aria-pressed="false">Uchwały i protokoły</button>
+          <button class="chip" type="button" data-filter="finanse" aria-pressed="false">Lustracje i finanse</button>
+        </div>
+      </div>
+
+      <p class="doc-count" id="docCount" aria-live="polite"></p>
+
+      <ul class="doc-list" id="docList">
+        <li data-cat="statut" data-text="statut spółdzielni tekst jednolity marzec 2026">
+          <a class="doc" href="#" aria-label="Otwórz: Statut Spółdzielni, tekst jednolity, marzec 2026 (plik demonstracyjny)">
+            <span class="doc-icon" aria-hidden="true">PDF</span>
+            <span>
+              <span class="doc-cat">Statut i regulaminy</span>
+              <span class="doc-title">Statut Spółdzielni</span>
+              <span class="doc-meta">Tekst jednolity · marzec 2026</span>
+            </span>
+            <span class="doc-open">Otwórz PDF</span>
+          </a>
+        </li>
+        <li data-cat="statut" data-text="regulamin porządku domowego">
+          <a class="doc" href="#" aria-label="Otwórz: Regulamin porządku domowego (plik demonstracyjny)">
+            <span class="doc-icon" aria-hidden="true">PDF</span>
+            <span>
+              <span class="doc-cat">Statut i regulaminy</span>
+              <span class="doc-title">Regulamin porządku domowego</span>
+              <span class="doc-meta">Zasady korzystania z mieszkań i części wspólnych</span>
+            </span>
+            <span class="doc-open">Otwórz PDF</span>
+          </a>
+        </li>
+        <li data-cat="statut" data-text="regulamin rozliczania kosztów zużycia wody wodomierze">
+          <a class="doc" href="#" aria-label="Otwórz: Regulamin rozliczania kosztów zużycia wody (plik demonstracyjny)">
+            <span class="doc-icon" aria-hidden="true">PDF</span>
+            <span>
+              <span class="doc-cat">Statut i regulaminy</span>
+              <span class="doc-title">Regulamin rozliczania kosztów zużycia wody</span>
+              <span class="doc-meta">Odczyty wodomierzy i zasady rozliczeń</span>
+            </span>
+            <span class="doc-open">Otwórz PDF</span>
+          </a>
+        </li>
+        <li data-cat="uchwaly" data-text="uchwała zarządu nr 14/2026 wymiana wodomierzy wodomierze">
+          <a class="doc" href="#" aria-label="Otwórz: Uchwała Zarządu nr 14/2026 w sprawie wymiany wodomierzy (plik demonstracyjny)">
+            <span class="doc-icon" aria-hidden="true">PDF</span>
+            <span>
+              <span class="doc-cat">Uchwały i protokoły</span>
+              <span class="doc-title">Uchwała Zarządu nr 14/2026 w sprawie wymiany wodomierzy</span>
+              <span class="doc-meta">Uchwała Zarządu · 2026</span>
+            </span>
+            <span class="doc-open">Otwórz PDF</span>
+          </a>
+        </li>
+        <li data-cat="uchwaly" data-text="protokół walne zgromadzenie czerwiec 2026 obrady">
+          <a class="doc" href="#" aria-label="Otwórz: Protokół z Walnego Zgromadzenia, czerwiec 2026 (plik demonstracyjny)">
+            <span class="doc-icon" aria-hidden="true">PDF</span>
+            <span>
+              <span class="doc-cat">Uchwały i protokoły</span>
+              <span class="doc-title">Protokół z Walnego Zgromadzenia</span>
+              <span class="doc-meta">Obrady Walnego Zgromadzenia · czerwiec 2026</span>
+            </span>
+            <span class="doc-open">Otwórz PDF</span>
+          </a>
+        </li>
+        <li data-cat="finanse" data-text="protokół lustracji 2023 2024 2025 lustracja">
+          <a class="doc" href="#" aria-label="Otwórz: Protokół lustracji za lata 2023–2025 (plik demonstracyjny)">
+            <span class="doc-icon" aria-hidden="true">PDF</span>
+            <span>
+              <span class="doc-cat">Lustracje i finanse</span>
+              <span class="doc-title">Protokół lustracji za lata 2023–2025</span>
+              <span class="doc-meta">Lustracja działalności spółdzielni</span>
+            </span>
+            <span class="doc-open">Otwórz PDF</span>
+          </a>
+        </li>
+        <li data-cat="finanse" data-text="sprawozdanie finansowe 2025 rok finanse">
+          <a class="doc" href="#" aria-label="Otwórz: Sprawozdanie finansowe za 2025 rok (plik demonstracyjny)">
+            <span class="doc-icon" aria-hidden="true">PDF</span>
+            <span>
+              <span class="doc-cat">Lustracje i finanse</span>
+              <span class="doc-title">Sprawozdanie finansowe za 2025 rok</span>
+              <span class="doc-meta">Roczne sprawozdanie finansowe</span>
+            </span>
+            <span class="doc-open">Otwórz PDF</span>
+          </a>
+        </li>
+      </ul>
+
+      <div class="doc-empty" id="docEmpty">
+        <strong>Nie znaleziono dokumentu o tej nazwie.</strong><br>
+        Sprawdź pisownię albo wyczyść wyszukiwarkę i wybierz kategorię „Wszystkie”. W razie wątpliwości zadzwoń do biura: <a href="tel:+48000000001">+48 000 000 001</a>.
+      </div>
+
+      <p class="legal-note">Dokumenty udostępniamy zgodnie z art. 8<sup>1</sup> ust. 3 ustawy o spółdzielniach mieszkaniowych: statut, regulaminy, uchwały i protokoły obrad organów spółdzielni, protokoły lustracji oraz roczne sprawozdanie finansowe.</p>
+      <p class="demo-note" id="demoNote" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section id="osiedla" aria-labelledby="osiedla-h">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Dwa osiedla, jedna spółdzielnia</p>
+        <h2 id="osiedla-h">Nasze osiedla</h2>
+        <p>Administrujemy budynkami osiedli Słoneczne Wzgórze i Przylesie.</p>
+      </div>
+      <div class="estates">
+        <article class="estate sun">
+          <svg class="estate-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="26" r="13" fill="#f4b41a"/><path d="M4 52 L24 34 L36 44 L46 36 L60 52 Z" fill="#fff7e8"/></svg>
+          <h3>Słoneczne Wzgórze</h3>
+          <p>Osiedle na wzgórzu, od którego spółdzielnia wzięła nazwę. Ogłoszenia dotyczące jego budynków znajdziesz powyżej, w sekcji „Ogłoszenia”.</p>
+        </article>
+        <article class="estate forest">
+          <svg class="estate-mark" viewBox="0 0 64 64" aria-hidden="true"><g fill="#fff7e8"><path d="M20 52 L32 14 L44 52 Z"/><path d="M38 52 L48 24 L58 52 Z" opacity=".65"/></g><rect x="29" y="50" width="6" height="8" fill="#f4b41a"/></svg>
+          <h3>Przylesie</h3>
+          <p>Osiedle przy lesie. To tutaj stoi m.in. budynek Przylesie 4, którego dotyczy grudniowa przerwa w dostawie zimnej wody.</p>
+        </article>
+      </div>
+      <div class="stats">
+        <p class="stat" style="margin:0"><b>2</b><span>osiedla: Słoneczne Wzgórze i Przylesie</span></p>
+        <p class="stat" style="margin:0"><b>6</b><span>budynków mieszkalnych</span></p>
+        <p class="stat" style="margin:0"><b>412</b><span>mieszkań</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" id="kontakt" aria-labelledby="kontakt-h">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Adres, telefon, godziny</p>
+        <h2 id="kontakt-h">Kontakt z biurem</h2>
+      </div>
+      <div class="contact-grid">
+        <div class="card">
+          <h3>Biuro spółdzielni</h3>
+          <p class="status" id="officeStatus"><span class="dot" aria-hidden="true"></span><span>Sprawdzamy godziny pracy…</span></p>
+          <table class="hours">
+            <caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Godziny pracy biura</caption>
+            <tr><th scope="row">Poniedziałek</th><td>10:00–18:00</td></tr>
+            <tr><th scope="row">Wtorek–piątek</th><td>7:30–15:30</td></tr>
+            <tr><th scope="row">Sobota i niedziela</th><td>nieczynne</td></tr>
+          </table>
+          <ul class="contact-lines">
+            <li><span class="k">Adres</span><span>ul. Przykładowa 1, 00-000 Miasto</span></li>
+            <li><span class="k">Telefon</span><a href="tel:+48000000001">+48 000 000 001</a></li>
+            <li><span class="k">E-mail</span><a href="mailto:biuro@example.com">biuro@example.com</a></li>
+          </ul>
+        </div>
+        <div class="alarm-card">
+          <h3>Pogotowie awaryjne</h3>
+          <p>Awaria wody, gazu albo windy? Dzwoń o każdej porze — także w nocy, w weekendy i święta. Nie czekaj do otwarcia biura.</p>
+          <a class="alarm-number" href="tel:+48000000999">
+            <small>Zadzwoń teraz — całą dobę</small>
+            <b>+48 000 000 999</b>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="cols">
+      <div>
+        <h3>Spółdzielnia Mieszkaniowa „Słoneczne Wzgórze”</h3>
+        <p>Osiedla Słoneczne Wzgórze i Przylesie<br>6 budynków · 412 mieszkań</p>
+      </div>
+      <nav aria-label="Menu w stopce">
+        <h3>Na skróty</h3>
+        <ul>
+          <li><a href="#ogloszenia">Ogłoszenia</a></li>
+          <li><a href="#dokumenty">Dokumenty spółdzielni</a></li>
+          <li><a href="#osiedla">Nasze osiedla</a></li>
+          <li><a href="#kontakt">Kontakt i godziny biura</a></li>
+        </ul>
+      </nav>
+      <div>
+        <h3>Kontakt</h3>
+        <p>Biuro: ul. Przykładowa 1, 00-000 Miasto<br>
+        Telefon: <a href="tel:+48000000001">+48 000 000 001</a><br>
+        E-mail: <a href="mailto:biuro@example.com">biuro@example.com</a></p>
+        <p>Pogotowie awaryjne całą dobę:<br><a href="tel:+48000000999" style="font-size:1.35rem">+48 000 000 999</a></p>
+      </div>
+    </div>
+    <p class="disclaimer"><strong>Strona demonstracyjna.</strong> Spółdzielnia Mieszkaniowa „Słoneczne Wzgórze”, jej osiedla, adres, numery telefonów, ogłoszenia i dokumenty są fikcyjne i nie istnieją. Strona powstała wyłącznie jako test umiejętności projektowania.</p>
+  </div>
+</footer>
+
+<a class="mobile-alarm" href="tel:+48000000999" aria-label="Zadzwoń na pogotowie awaryjne: +48 000 000 999">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.08 4.18 2 2 0 0 1 4.06 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+  <span><small>Pogotowie awaryjne — całą dobę</small><b>+48 000 000 999</b></span>
+  <span class="call">Zadzwoń</span>
+</a>
+
+<script>
+(function(){
+  "use strict";
+
+  /* Większy tekst */
+  var btn = document.getElementById("textSizeBtn");
+  try {
+    if (localStorage.getItem("sw-wiekszy-tekst") === "1") {
+      document.documentElement.classList.add("large-text");
+      btn.setAttribute("aria-pressed", "true");
+    }
+  } catch (e) {}
+  btn.addEventListener("click", function(){
+    var on = document.documentElement.classList.toggle("large-text");
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    try { localStorage.setItem("sw-wiekszy-tekst", on ? "1" : "0"); } catch (e) {}
+  });
+
+  /* Status biura na podstawie godzin pracy */
+  var HOURS = {1:[10,0,18,0], 2:[7,30,15,30], 3:[7,30,15,30], 4:[7,30,15,30], 5:[7,30,15,30]};
+  var CLOSED_DAYS = {"2026-12-24":true, "2026-12-31":true};
+  var DAY_NAMES = ["niedzielę","poniedziałek","wtorek","środę","czwartek","piątek","sobotę"];
+  function key(d){
+    return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  }
+  function fmt(h,m){ return h + ":" + String(m).padStart(2,"0"); }
+  function officeStatus(now){
+    var h = HOURS[now.getDay()];
+    if (h && !CLOSED_DAYS[key(now)]) {
+      var open = new Date(now); open.setHours(h[0],h[1],0,0);
+      var close = new Date(now); close.setHours(h[2],h[3],0,0);
+      if (now >= open && now < close) {
+        return {open:true, text:"Biuro jest teraz otwarte do " + fmt(h[2],h[3]) + "."};
+      }
+      if (now < open) {
+        return {open:false, text:"Biuro jest teraz zamknięte. Dziś otwieramy o " + fmt(h[0],h[1]) + "."};
+      }
+    }
+    for (var i = 1; i <= 8; i++) {
+      var d = new Date(now); d.setDate(now.getDate() + i);
+      var dh = HOURS[d.getDay()];
+      if (dh && !CLOSED_DAYS[key(d)]) {
+        var when = (i === 1) ? "jutro" : "w " + DAY_NAMES[d.getDay()];
+        return {open:false, text:"Biuro jest teraz zamknięte. Najbliższe otwarcie: " + when + " o " + fmt(dh[0],dh[1]) + "."};
+      }
+    }
+    return {open:false, text:"Biuro jest teraz zamknięte."};
+  }
+  var statusEl = document.getElementById("officeStatus");
+  if (statusEl) {
+    var s = officeStatus(new Date());
+    statusEl.querySelector("span:last-child").textContent = s.text;
+    if (!s.open) statusEl.classList.add("closed");
+  }
+
+  /* Wyszukiwarka i filtry dokumentów */
+  var input = document.getElementById("docSearch");
+  var form = document.getElementById("docSearchForm");
+  var items = Array.prototype.slice.call(document.querySelectorAll("#docList li"));
+  var chips = Array.prototype.slice.call(document.querySelectorAll(".chip"));
+  var count = document.getElementById("docCount");
+  var empty = document.getElementById("docEmpty");
+  var activeFilter = "all";
+
+  function normalize(str){
+    return str.toLowerCase()
+      .replace(/ł/g, "l")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  function plural(n){
+    if (n === 1) return "1 dokument";
+    if (n >= 2 && n <= 4) return n + " dokumenty";
+    return n + " dokumentów";
+  }
+  function applyFilter(){
+    var q = normalize(input.value.trim());
+    var visible = 0;
+    items.forEach(function(li){
+      var inCat = activeFilter === "all" || li.getAttribute("data-cat") === activeFilter;
+      var inText = !q || normalize(li.getAttribute("data-text") + " " + li.textContent).indexOf(q) !== -1;
+      var show = inCat && inText;
+      li.style.display = show ? "" : "none";
+      if (show) visible++;
+    });
+    count.textContent = visible
+      ? "Pokazujemy: " + plural(visible) + (q ? " dla zapytania „" + input.value.trim() + "”." : ".")
+      : "";
+    empty.classList.toggle("show", visible === 0);
+  }
+  input.addEventListener("input", applyFilter);
+  form.addEventListener("submit", function(e){ e.preventDefault(); applyFilter(); });
+  chips.forEach(function(chip){
+    chip.addEventListener("click", function(){
+      activeFilter = chip.getAttribute("data-filter");
+      chips.forEach(function(c){ c.setAttribute("aria-pressed", c === chip ? "true" : "false"); });
+      applyFilter();
+    });
+  });
+  applyFilter();
+
+  /* Linki do dokumentów są demonstracyjne — nie skaczemy na górę strony */
+  var note = document.getElementById("demoNote");
+  document.querySelectorAll(".doc").forEach(function(link){
+    link.addEventListener("click", function(e){
+      e.preventDefault();
+      note.textContent = "To jest strona demonstracyjna — ten plik nie istnieje, więc nie można go otworzyć.";
+    });
+  });
+})();
+</script>
+</body>
+</html>

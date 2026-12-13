@@ -1,0 +1,97 @@
+{
+  "id": "muse-free",
+  "log": {
+    "skillsInvoked": [],
+    "toolCalls": 0,
+    "denied": [],
+    "ok": true,
+    "tokens": {
+      "note": "Muse does not expose token counts"
+    },
+    "durationMin": 1.8,
+    "durationSource": "wall clock"
+  },
+  "files": 1,
+  "bytes": {
+    "total": 45946,
+    "html": 45946,
+    "js": 4470,
+    "css": 17521,
+    "images": 0
+  },
+  "htmlLines": 898,
+  "external": [],
+  "consoleErrors": [],
+  "axe": {
+    "desktop": {
+      "height": 4953,
+      "violations": []
+    },
+    "mobile": {
+      "height": 9319,
+      "violations": []
+    }
+  },
+  "detector": [
+    {
+      "rule": "low-contrast",
+      "category": "quality",
+      "severity": "advisory",
+      "snippet": "placeholder \"np. wodomierzy, statut, lustracji…\" 4.0:1 (need 4.5:1) — text #71837b on #ffffff"
+    },
+    {
+      "rule": "low-contrast",
+      "category": "quality",
+      "severity": "warning",
+      "snippet": ":hover state 1.0:1 (need 4.5:1) — text #143c31 on #143c31"
+    },
+    {
+      "rule": "cramped-padding",
+      "category": "quality",
+      "severity": "warning",
+      "snippet": "<div> \"utility\": children flush against bg on top/bottom (no inset)"
+    },
+    {
+      "rule": "cramped-padding",
+      "category": "quality",
+      "severity": "warning",
+      "snippet": "<div> \"hero\": children flush against border-bottom+bg on top/bottom (no inset)"
+    },
+    {
+      "rule": "cramped-padding",
+      "category": "quality",
+      "severity": "warning",
+      "snippet": "<section> \"alt\": children flush against bg on top/bottom (no inset)"
+    },
+    {
+      "rule": "cramped-padding",
+      "category": "quality",
+      "severity": "warning",
+      "snippet": "<section> \"alt\": children flush against bg on top/bottom (no inset)"
+    },
+    {
+      "rule": "overused-font",
+      "category": "slop",
+      "severity": "warning",
+      "snippet": "Primary font: inter"
+    },
+    {
+      "rule": "cream-palette",
+      "category": "slop",
+      "severity": "warning",
+      "snippet": "cream/beige page background rgb(255, 253, 248)"
+    },
+    {
+      "rule": "shape-assembled-illustration",
+      "category": "slop",
+      "severity": "advisory",
+      "snippet": "inline <svg> scene: 36 primitive shapes, ~640x500px, 9 fill colors"
+    }
+  ],
+  "shots": {
+    "desktop-first": "shots/muse-free-desktop-first.jpg",
+    "desktop-full": "shots/muse-free-desktop-full.jpg",
+    "mobile-first": "shots/muse-free-mobile-first.jpg",
+    "mobile-full": "shots/muse-free-mobile-full.jpg"
+  }
+}
